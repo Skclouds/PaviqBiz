@@ -1,0 +1,45 @@
+name: Deploy
+
+# Manual, on purpose: a person decides when production changes. Protect the "production"
+# environment (Settings → Environments) with required reviewers.
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Image tag to deploy (full git commit SHA from a green CI run on main)"
+        required: true
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Validate the tag
+        env:
+          TAG: ${{ inputs.image_tag }}
+        run: |
+          [[ "$TAG" =~ ^[0-9a-f]{40}$ ]] || { echo "image_tag must be a full commit SHA"; exit 1; }
+
+      - name: Deploy over SSH
+        env:
+          TAG: ${{ inputs.image_tag }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          APP_DIR: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The server keeps a checkout of this repo (compose file + scripts) next to its .env.
+          ssh -i ~/.ssh/deploy_key "$USER@$HOST" \
+            "cd '$APP_DIR' && git fetch --quiet origin && git checkout --quiet '$TAG' \
+             && IMAGE_TAG='$TAG' ./scripts/deploy.sh"

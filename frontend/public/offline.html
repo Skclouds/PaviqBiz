@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0d1f4f" />
+    <title>Offline · PaviqBiz</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          "Noto Sans Devanagari",
+          sans-serif;
+        background: #f3f4f6;
+        color: #1f2937;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      main {
+        max-width: 420px;
+        background: #fff;
+        border-radius: 16px;
+        padding: 28px;
+        text-align: center;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+      img {
+        width: 56px;
+        height: 56px;
+        border-radius: 12px;
+      }
+      h1 {
+        font-size: 20px;
+        color: #0d1f4f;
+        margin: 16px 0 8px;
+      }
+      p {
+        margin: 6px 0;
+        line-height: 1.5;
+        font-size: 15px;
+      }
+      .other {
+        color: #6b7280;
+        font-size: 14px;
+      }
+      button {
+        margin-top: 20px;
+        background: #2563eb;
+        color: #fff;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 20px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>You're offline</h1>
+      <p>
+        PaviqBiz needs an internet connection. Nothing was saved or lost: reconnect and try again.
+      </p>
+      <p class="other" lang="hi">आप ऑफ़लाइन हैं। PaviqBiz के लिए इंटरनेट ज़रूरी है।</p>
+      <p class="other" lang="mr">तुम्ही ऑफलाइन आहात. PaviqBiz साठी इंटरनेट आवश्यक आहे.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

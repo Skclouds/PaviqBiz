@@ -1,0 +1,91 @@
+# Production stack for one VM behind Nginx (see docs/DEPLOYMENT.md).
+#
+#   cp .env.production.example .env      # then fill in real values (chmod 600 .env)
+#   IMAGE_TAG=<git sha> ./scripts/deploy.sh
+#
+# Images come from GitHub Container Registry (built and pushed by CI on every push to main).
+# Use managed PostgreSQL if you can (automatic backups + point-in-time recovery). For a
+# self-hosted database on the same VM instead, add `--profile local-db` and see the docs.
+
+name: paviqbiz
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true                       # the code can't be modified at runtime
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file                   # `docker compose logs`; rotated so disks don't fill
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  backend:
+    <<: *hardening
+    image: ${BACKEND_IMAGE:-ghcr.io/your-org/paviqbiz-backend}:${IMAGE_TAG:?Set IMAGE_TAG}
+    env_file: ${APP_ENV_FILE:-.env}
+    environment:
+      ENVIRONMENT: production
+      # Migrations are an explicit deploy step (scripts/deploy.sh), never on container start.
+      RUN_MIGRATIONS: "false"
+    tmpfs: ["/tmp"]
+    # Only Nginx on this machine can reach it.
+    ports: ["127.0.0.1:8000:8000"]
+    mem_limit: 768m
+
+  # Background jobs: task reminders, email retries, daily cleanup. Same image, no ports.
+  worker:
+    <<: *hardening
+    image: ${BACKEND_IMAGE:-ghcr.io/your-org/paviqbiz-backend}:${IMAGE_TAG:?Set IMAGE_TAG}
+    env_file: ${APP_ENV_FILE:-.env}
+    environment:
+      ENVIRONMENT: production
+      RUN_MIGRATIONS: "false"
+    command: ["python", "-m", "app.worker"]
+    tmpfs: ["/tmp"]
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.worker", "check"]
+      interval: 30s
+      timeout: 30s  # a cold Python start can take several seconds on small machines
+      start_period: 30s
+      retries: 3
+    stop_grace_period: 30s  # finishes the job in hand on SIGTERM
+    mem_limit: 384m
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  frontend:
+    <<: *hardening
+    image: ${FRONTEND_IMAGE:-ghcr.io/your-org/paviqbiz-frontend}:${IMAGE_TAG:?Set IMAGE_TAG}
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=10001,gid=10001   # Next.js runtime cache (owned by the app user)
+    ports: ["127.0.0.1:3000:3000"]
+    mem_limit: 512m
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Optional self-hosted database: `docker compose --profile local-db …`. Not published on any
+  # port; the backend reaches it as host "postgres". Back it up with scripts/backup-db.sh.
+  postgres:
+    profiles: [local-db]
+    image: postgres:17-alpine
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-paviqbiz}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-paviqbiz}
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+volumes:
+  postgres_data:

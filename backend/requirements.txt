@@ -1,0 +1,21 @@
+# Runtime dependencies for the PaviqBiz API.
+fastapi==0.142.4
+uvicorn[standard]==0.54.0
+pydantic==2.13.5
+pydantic-settings==2.15.0
+sqlalchemy==2.1.4
+alembic==1.20.0
+psycopg[binary]==3.3.6
+argon2-cffi==25.1.0
+pyjwt==2.15.1
+email-validator==2.3.0
+tzdata==2026.5
+# Invoice and receipt PDFs (Phase 12)
+reportlab==5.0.1
+pillow==12.3.0
+charset-normalizer==3.5.2
+# Customer messaging (Phase 17): WhatsApp Cloud API calls, encrypting stored provider tokens
+httpx==0.28.1
+cryptography==50.0.2
+# Devanagari (Hindi/Marathi) text in PDFs is shaped with HarfBuzz (Phase 18)
+uharfbuzz==0.56.3

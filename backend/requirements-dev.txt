@@ -1,0 +1,14 @@
+-r requirements.txt
+
+# Testing
+pytest==9.1.1
+httpx==0.28.1  # also a runtime dependency (requirements.txt)
+pypdf==6.19.0  # reads invoice PDFs in tests
+
+# Code quality
+ruff==0.16.10
+mypy==2.4.0
+types-reportlab==5.0.0.20261008
+
+# Security
+pip-audit==2.10.1

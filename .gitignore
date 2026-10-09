@@ -1,0 +1,41 @@
+# Secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+
+# Playwright (Phase 11)
+test-results/
+playwright-report/
+
+# Database backups (contain customer data)
+backups/
+*.dump
+deployments.log
