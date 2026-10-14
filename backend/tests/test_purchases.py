@@ -459,3 +459,50 @@ def test_staff_cannot_see_suppliers_purchases_or_costs(
     params = {"date_from": TODAY.isoformat(), "date_to": TODAY.isoformat()}
     assert staff.get(f"{REPORTS}/purchases", params=params).status_code == 403
     assert staff.get(f"{REPORTS}/payables").status_code == 403
+
+
+# ---- preview (Android app, Mobile M3) --------------------------------------------------------
+
+
+def test_preview_matches_the_saved_bill_and_saves_nothing(
+    owner: TestClient, gupta: dict[str, Any], bulb: dict[str, Any]
+) -> None:
+    stock_before = product(owner, bulb["id"])["stock_quantity"]
+    body = bill_body(gupta["id"], {"product_id": bulb["id"], "quantity": "10", "unit_cost": "60"})
+    response = owner.post(f"{PURCHASES}/preview", json=body)
+    assert response.status_code == 200, response.text
+    p = response.json()["data"]
+    assert p["supply_type"] == "INTRA"
+    assert p["items"][0]["description"] == bulb["name"]
+
+    assert owner.get(PURCHASES).json()["pagination"]["total"] == 0
+    assert product(owner, bulb["id"])["stock_quantity"] == stock_before  # no stock came in
+
+    saved = purchase(
+        owner, gupta["id"], {"product_id": bulb["id"], "quantity": "10", "unit_cost": "60"}
+    )
+    for key in ("subtotal", "tax_total", "total", "cgst_total", "sgst_total", "igst_total"):
+        assert saved[key] == p[key], key
+    assert saved["number"] == 1
+
+
+def test_preview_uses_igst_for_an_out_of_state_supplier(
+    owner: TestClient, bulb: dict[str, Any]
+) -> None:
+    karnataka = supplier(owner, name="Bengaluru Lights", gstin=KA_SUPPLIER_GSTIN)
+    body = bill_body(
+        karnataka["id"], {"product_id": bulb["id"], "quantity": "1", "unit_cost": "100"}
+    )
+    p = owner.post(f"{PURCHASES}/preview", json=body).json()["data"]
+    assert p["supply_type"] == "INTER"
+    assert p["cgst_total"] == "0.00"
+    assert p["igst_total"] == p["tax_total"]
+
+
+def test_preview_is_for_people_who_record_purchases(
+    owner: TestClient, gupta: dict[str, Any], make_client: Callable[[], TestClient]
+) -> None:
+    staff = make_client()
+    join_as_staff(owner, staff, "staff@example.com")
+    body = bill_body(gupta["id"], {"description": "Tape", "quantity": "1", "unit_cost": "10"})
+    assert staff.post(f"{PURCHASES}/preview", json=body).status_code == 403

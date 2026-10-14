@@ -100,6 +100,30 @@ class TokenRequest(BaseModel):
     token: LinkToken
 
 
+class MobileRefreshRequest(BaseModel):
+    """The Android app keeps its refresh token in the device's secure storage and sends it here
+    (the web uses an HTTP-only cookie instead)."""
+
+    refresh_token: str = Field(min_length=20, max_length=200)
+
+
+class MobileLogoutRequest(BaseModel):
+    refresh_token: str | None = Field(default=None, max_length=200)
+
+
+class MobileTokensOut(BaseModel):
+    access_token: str
+    access_expires_at: datetime
+    refresh_token: str
+    refresh_expires_at: datetime
+    token_type: Literal["Bearer"] = "Bearer"  # noqa: S105 (a scheme name, not a secret)
+
+
+class MobileSessionOut(BaseModel):
+    session: "SessionOut"
+    tokens: MobileTokensOut
+
+
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 

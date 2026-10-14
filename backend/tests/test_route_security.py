@@ -16,6 +16,10 @@ PUBLIC = {
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/refresh"),
     ("POST", "/api/v1/auth/logout"),
+    # Android app sign-in (M1): same AuthService as above, tokens in the body instead of cookies.
+    ("POST", "/api/v1/auth/mobile/login"),
+    ("POST", "/api/v1/auth/mobile/refresh"),
+    ("POST", "/api/v1/auth/mobile/logout"),
     # Phase 13: opened from emailed links, often on another device. Each needs a single-use
     # token (or, for "forgot", only sends an email and answers the same either way).
     ("POST", "/api/v1/auth/verify-email"),
@@ -30,6 +34,8 @@ PUBLIC = {
     # Phase 19: called by Razorpay; every request needs an HMAC-SHA256 signature made with the
     # webhook secret, and only confirms payments for orders PaviqBiz itself created.
     ("POST", "/api/v1/webhooks/razorpay"),
+    # Landing page pricing: the plans table only (and nothing while PUBLISH_PRICING is off).
+    ("GET", "/api/v1/public/pricing"),
 }
 
 

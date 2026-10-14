@@ -186,6 +186,39 @@ class PurchaseOut(PurchaseSummaryOut):
     payments: list[SupplierPaymentOut]
 
 
+class PurchasePreviewItemOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    product_id: uuid.UUID | None
+    description: str
+    unit: str | None
+    quantity: Quantity
+    unit_cost: Money
+    discount: Money
+    tax_rate: Money
+    taxable_amount: Money
+    tax_amount: Money
+    cgst_amount: Money
+    sgst_amount: Money
+    igst_amount: Money
+    total: Money
+
+
+class PurchasePreviewOut(BaseModel):
+    """What the bill would be if saved now, from the same code that saves it (Android app).
+    Nothing is saved: no number, no stock in, no cost change."""
+
+    supply_type: SupplyType
+    items: list[PurchasePreviewItemOut]
+    subtotal: Money
+    discount_total: Money
+    tax_total: Money
+    cgst_total: Money
+    sgst_total: Money
+    igst_total: Money
+    total: Money
+
+
 class PurchaseListParams(BaseModel):
     q: str | None = Field(
         default=None, max_length=100, description="P-number, bill no. or supplier"

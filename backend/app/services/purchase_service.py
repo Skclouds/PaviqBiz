@@ -23,6 +23,8 @@ from app.schemas.organization import ActivityOut
 from app.schemas.purchase import (
     PurchaseIn,
     PurchaseListParams,
+    PurchasePreviewItemOut,
+    PurchasePreviewOut,
     PurchaseSummaryOut,
     PurchaseTotals,
     PurchaseTotalsParams,
@@ -143,6 +145,23 @@ class PurchaseService:
             )
         self.db.commit()
         return purchase
+
+    def preview(self, data: PurchaseIn) -> PurchasePreviewOut:
+        """The totals and GST split `create` would save, without saving anything."""
+        supplier = self._resolve_supplier(data.supplier_id)
+        kind, _ = self._supply(supplier)
+        built = self._build(data, kind)
+        return PurchasePreviewOut(
+            supply_type=kind,
+            items=[PurchasePreviewItemOut.model_validate(item) for item in built.items],
+            subtotal=built.subtotal,
+            discount_total=built.discount_total,
+            tax_total=built.tax_total,
+            cgst_total=sum((i.cgst_amount for i in built.items), ZERO),
+            sgst_total=sum((i.sgst_amount for i in built.items), ZERO),
+            igst_total=sum((i.igst_amount for i in built.items), ZERO),
+            total=built.total,
+        )
 
     def replace(self, purchase_id: uuid.UUID, data: PurchaseIn) -> Purchase:
         """Edit = replace supplier, bill details and all lines. Only while nothing is paid."""

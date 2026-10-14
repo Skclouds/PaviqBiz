@@ -20,6 +20,8 @@ from app.schemas.organization import ActivityOut
 from app.schemas.sale import (
     SaleIn,
     SaleListParams,
+    SalePreviewItemOut,
+    SalePreviewOut,
     SalesSummaryParams,
     SalesTotals,
     SaleSummaryOut,
@@ -34,6 +36,8 @@ from app.utils.gst import (
     default_place_of_supply,
     split_tax,
     state_code,
+    state_label,
+    state_tax_name,
     supply_type,
 )
 from app.utils.money import ZERO, business_today, calculate_line
@@ -150,6 +154,26 @@ class SaleService:
             )
         self.db.commit()
         return sale
+
+    def preview(self, data: SaleIn) -> SalePreviewOut:
+        """The totals and GST split `create` would save, without saving anything."""
+        customer = self._resolve_customer(data.customer_id)
+        gst = self._gst_treatment(customer, data.place_of_supply)
+        built = self._build(data, gst.supply_type)
+        return SalePreviewOut(
+            place_of_supply=gst.place_of_supply,
+            place_of_supply_label=state_label(gst.place_of_supply),
+            supply_type=gst.supply_type,
+            state_tax_name=state_tax_name(gst.place_of_supply),
+            items=[SalePreviewItemOut.model_validate(item) for item in built.items],
+            subtotal=built.subtotal,
+            discount_total=built.discount_total,
+            tax_total=built.tax_total,
+            cgst_total=sum((i.cgst_amount for i in built.items), ZERO),
+            sgst_total=sum((i.sgst_amount for i in built.items), ZERO),
+            igst_total=sum((i.igst_amount for i in built.items), ZERO),
+            total=built.total,
+        )
 
     def replace(self, sale_id: uuid.UUID, data: SaleIn) -> Sale:
         """Edit = replace customer, dates, notes and all lines. Only while nothing is paid."""

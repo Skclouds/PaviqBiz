@@ -15,6 +15,7 @@ from app.schemas.sale import (
     SaleIn,
     SaleListParams,
     SaleOut,
+    SalePreviewOut,
     SalesSummaryParams,
     SalesTotals,
     SaleSummaryOut,
@@ -53,6 +54,12 @@ def create_sale(data: SaleIn, ctx: CanCreate, db: DbSession) -> ApiResponse[Sale
     return ApiResponse(
         data=SaleOut.model_validate(sale), message=f"Sale {sale.display_number} saved"
     )
+
+
+@router.post("/preview", response_model=ApiResponse[SalePreviewOut])
+def preview_sale(data: SaleIn, ctx: CanCreate, db: DbSession) -> ApiResponse[SalePreviewOut]:
+    """Totals and GST for a sale before it's saved (Android app). Saves nothing."""
+    return ApiResponse(data=SaleService(db, ctx).preview(data))
 
 
 @router.get("/{sale_id}", response_model=ApiResponse[SaleOut])

@@ -14,6 +14,7 @@ from app.schemas.purchase import (
     PurchaseIn,
     PurchaseListParams,
     PurchaseOut,
+    PurchasePreviewOut,
     PurchaseSummaryOut,
     PurchaseTotals,
     PurchaseTotalsParams,
@@ -56,6 +57,14 @@ def create_purchase(data: PurchaseIn, ctx: CanManage, db: DbSession) -> ApiRespo
         data=PurchaseOut.model_validate(purchase),
         message=f"Purchase {purchase.display_number} saved",
     )
+
+
+@router.post("/preview", response_model=ApiResponse[PurchasePreviewOut])
+def preview_purchase(
+    data: PurchaseIn, ctx: CanManage, db: DbSession
+) -> ApiResponse[PurchasePreviewOut]:
+    """Totals and GST for a bill before it's saved (Android app). Saves nothing."""
+    return ApiResponse(data=PurchaseService(db, ctx).preview(data))
 
 
 @router.get("/{purchase_id}", response_model=ApiResponse[PurchaseOut])

@@ -627,3 +627,79 @@ def test_cannot_touch_another_businesss_billing_records(two_tenants: Tenants) ->
     # Business A's plan is untouched, and B's billing shows only B.
     assert owner_a.get("/api/v1/billing").json()["data"]["subscription"]["status"] == "TRIALING"
     assert owner_b.get("/api/v1/billing/payments").json()["data"] == []
+
+
+# ---- AI assistant (Phase 20) ----------------------------------------------------------------
+
+
+def test_cannot_read_or_act_on_another_businesss_assistant_data(
+    two_tenants: Tenants, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.assistant.provider import ModelReply
+    from app.services import assistant_service
+
+    replies = [
+        ModelReply([{"type": "tool_use", "id": "t1", "name": "propose_task",
+                     "input": {"title": "Owner A's task"}}], "tool_use"),
+        ModelReply([{"type": "text", "text": "Ready to confirm."}], "end_turn"),
+    ]  # fmt: skip
+
+    class Model:
+        def reply(self, **_: object) -> ModelReply:
+            return replies.pop(0)
+
+    monkeypatch.setattr(assistant_service, "_model", lambda: Model())
+    owner_a, owner_b, _ = two_tenants
+    data = owner_a.post("/api/v1/assistant/ask", json={"question": "Make a task"}).json()["data"]
+    conversation, action = data["conversation"]["id"], data["answer"]["actions"][0]["id"]
+
+    assert owner_b.get(f"/api/v1/assistant/conversations/{conversation}").status_code == 404
+    assert owner_b.delete(f"/api/v1/assistant/conversations/{conversation}").status_code == 404
+    assert owner_b.post(f"/api/v1/assistant/actions/{action}/confirm").status_code == 404
+    assert owner_b.post(f"/api/v1/assistant/actions/{action}/cancel").status_code == 404
+    assert owner_b.get("/api/v1/assistant/conversations").json()["data"] == []
+    assert owner_a.post(f"/api/v1/assistant/actions/{action}/confirm").status_code == 200
+
+
+def test_cannot_see_or_commit_another_businesss_imports(two_tenants: Tenants) -> None:
+    import base64
+
+    owner_a, owner_b, _ = two_tenants
+    content = base64.b64encode(b"Name,Phone\nRavi Kumar,9876543210\n").decode()
+    batch = owner_a.post(
+        "/api/v1/imports/customers/preview", json={"filename": "a.csv", "content_base64": content}
+    ).json()["data"]
+
+    assert owner_b.get(f"/api/v1/imports/{batch['id']}").status_code == 404
+    assert owner_b.post(f"/api/v1/imports/{batch['id']}/commit").status_code == 404
+    assert owner_b.get("/api/v1/imports").json()["data"] == []
+    # B's own import isn't blocked by A's customer with the same phone.
+    mine = owner_b.post(
+        "/api/v1/imports/customers/preview", json={"filename": "b.csv", "content_base64": content}
+    ).json()["data"]
+    assert [r["status"] for r in mine["rows"]] == ["ready"]
+
+
+def test_sale_preview_cannot_price_another_businesss_products(two_tenants: Tenants) -> None:
+    owner_a, owner_b, _ = two_tenants
+    product = owner_a.post("/api/v1/products", json={"name": "A's item", "price": "50"}).json()
+    response = owner_b.post(
+        "/api/v1/sales/preview",
+        json={"items": [{"product_id": product["data"]["id"], "quantity": "1"}]},
+    )
+    assert response.status_code == 422
+    assert "A's item" not in response.text
+
+
+def test_purchase_preview_cannot_use_another_businesss_supplier(two_tenants: Tenants) -> None:
+    owner_a, owner_b, _ = two_tenants
+    supplier = owner_a.post("/api/v1/suppliers", json={"name": "A's Supplier"}).json()["data"]
+    response = owner_b.post(
+        "/api/v1/purchases/preview",
+        json={
+            "supplier_id": supplier["id"],
+            "items": [{"description": "x", "quantity": "1", "unit_cost": "1"}],
+        },
+    )
+    assert response.status_code == 422
+    assert "A's Supplier" not in response.text

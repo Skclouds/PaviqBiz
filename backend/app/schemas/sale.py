@@ -172,6 +172,44 @@ class SaleOut(SaleSummaryOut):
     invoice_checks: list[InvoiceCheck]
 
 
+class SalePreviewItemOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    product_id: uuid.UUID | None
+    description: str
+    unit: str | None
+    quantity: Quantity
+    unit_price: Money
+    discount: Money
+    tax_rate: Money
+    taxable_amount: Money
+    tax_amount: Money
+    cgst_amount: Money
+    sgst_amount: Money
+    igst_amount: Money
+    hsn_code: str | None
+    total: Money
+
+
+class SalePreviewOut(BaseModel):
+    """What the sale would be if saved now, worked out by the same code that saves it (the
+    Android app shows this before Confirm, so it never calculates GST itself). Nothing is saved:
+    no number is used, no stock moves."""
+
+    place_of_supply: str | None
+    place_of_supply_label: str | None
+    supply_type: SupplyType
+    state_tax_name: str
+    items: list[SalePreviewItemOut]
+    subtotal: Money
+    discount_total: Money
+    tax_total: Money
+    cgst_total: Money
+    sgst_total: Money
+    igst_total: Money
+    total: Money
+
+
 SalePaymentFilter = Literal["unpaid", "partial", "paid", "due", "overdue"]
 
 

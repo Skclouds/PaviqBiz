@@ -7,6 +7,11 @@ Every protected route depends on one of:
 
 The active organization comes from the server-side session, never from the request, and
 membership + role are re-read from the database on every request.
+
+The access token comes from the `pb_access` cookie (web) or an `Authorization: Bearer` header
+(Android app, Phase M1). Both are the same short-lived JWT tied to the same server-side session,
+so revocation, tenancy and permissions behave identically. A bearer header can't be attached by
+a browser on its own, so it adds no CSRF exposure.
 """
 
 from collections.abc import Callable
@@ -47,8 +52,17 @@ def get_client_info(request: Request) -> ClientInfo:
 Client = Annotated[ClientInfo, Depends(get_client_info)]
 
 
+def access_token_from(request: Request) -> str | None:
+    """The bearer header when one is sent (the app), otherwise the web cookie."""
+    header = request.headers.get("authorization")
+    if header:
+        scheme, _, value = header.partition(" ")
+        return value.strip() or None if scheme.lower() == "bearer" else None
+    return request.cookies.get(ACCESS_COOKIE)
+
+
 def get_auth_context(request: Request, db: DbSession, client: Client) -> AuthContext:
-    token = request.cookies.get(ACCESS_COOKIE)
+    token = access_token_from(request)
     claims = decode_access_token(token) if token else None
     if claims is None:
         raise AuthenticationError()
