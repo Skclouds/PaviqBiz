@@ -26,6 +26,7 @@ class PlanOut(BaseModel):
     price_yearly: Money
     max_members: int | None
     max_sales_per_month: int | None
+    max_ai_questions_per_month: int | None
     features: list[str]
     is_free: bool
     is_available: bool

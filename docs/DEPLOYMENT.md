@@ -184,6 +184,12 @@ The app refuses to start in staging/production with `PAYMENT_PROVIDER=fake`, or 
 selected but any key missing. The worker runs the subscription lifecycle every 15 minutes.
 See [BILLING.md](BILLING.md).
 
+## 5b3. AI assistant
+
+Set `AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` (from console.anthropic.com) to switch it
+on. Business data is sent to Anthropic to write answers: update the privacy policy first. The
+assistant is available on plans with the AI_ASSISTANT feature. See [ASSISTANT.md](ASSISTANT.md).
+
 ## 5c. Languages and the installable app
 
 The backend image installs `fonts-lohit-deva` (and `uharfbuzz` via requirements) so Hindi/Marathi

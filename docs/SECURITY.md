@@ -66,6 +66,18 @@ All are HTTP-only and `SameSite=Lax`, and `Secure` unless `ENVIRONMENT` is devel
   revisit together with email verification.
 - Passwords: 8–128 characters, not only letters or only digits. Hashes are upgraded automatically
   when Argon2 parameters change.
+- **Android app (Mobile M1):**
+  - The app signs in through `/auth/mobile/*`, which returns the same tokens in the response
+    body instead of cookies.
+  - The access JWT is sent as `Authorization: Bearer`. When that header is present it is the
+    only credential read. It's the same session-bound token, so revocation, tenancy and
+    permissions are unchanged, and browsers can't attach it on their own (no CSRF exposure).
+  - On the device, the refresh token lives in Android Keystore-backed SecureStore, excluded from
+    backup; the access token stays in memory only.
+  - Sign-out clears both, plus all cached data.
+  - Release builds refuse a non-HTTPS API address.
+  - `EXPO_PUBLIC_*` values are public: no server credentials there. See
+    [MOBILE_APP.md](MOBILE_APP.md).
 
 ## Production hardening (Phase 11)
 
@@ -148,6 +160,18 @@ expiry (revoked-but-unexpired rows are kept for reuse detection) and read notifi
 - Consent is enforced on the server (at queue time and again at send time); STOP replies opt out.
 - Message previews are stored for the business's own log; activity entries record only kind and
   channel. Template variables are stripped of new lines before sending.
+
+## AI assistant (Phase 20)
+
+- The model has no database access: only fixed tools that validate input, check the person's
+  permission and call existing services with their tenant context. Tools a role can't use
+  aren't offered and are refused if called.
+- Actions are proposals only; they run after the person confirms, with permissions re-checked.
+  Text inside business data can't trigger anything on its own (prompt-injection safe by design).
+- Conversations are private to the asker. Questions and the figures looked up are sent to
+  Anthropic; tool results leave out phone numbers, emails and GSTINs. The API key stays on
+  the server. Logs hold ids and counts, never question or answer text.
+- Off by default; no fake answers exist anywhere in the product.
 
 ## Plans, billing and platform admin (Phase 19)
 

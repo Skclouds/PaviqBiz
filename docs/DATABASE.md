@@ -22,7 +22,11 @@ PostgreSQL is the system of record. SQLAlchemy 2 (sync) with the psycopg 3 drive
 
 | Table                    | Phase | Notes                                             |
 | ------------------------ | ----- | ------------------------------------------------- |
-| `plans`                  | 19 ✅ | Starter / Growth / Pro: name, description, monthly and yearly price (GST included, NUMERIC), member and monthly-sales limits (NULL = unlimited), paid features (JSONB), available flag. Never deleted |
+| `import_batches`         | 21 ✅ | one uploaded customer/product file: kind, status (`PREVIEWED`/`COMMITTED`), file name and SHA-256, who, row counts, checked rows (JSONB, cleared 7 days after import), header → field map, `created_count`, `committed_at`. Unconfirmed previews are deleted after a day |
+| `assistant_conversations` | 20 ✅ | one person's assistant conversation (private to them): business, user, title |
+| `assistant_messages`     | 20 ✅ | questions and answers only (no raw tool data), `sources` (tool + period), token counts |
+| `assistant_actions`      | 20 ✅ | proposed actions: kind (`CREATE_TASK`), validated payload, plain summary, status (`PROPOSED`/`CONFIRMED`/`CANCELLED`/`FAILED`), result, error |
+| `plans`                  | 19 ✅ | Starter / Growth / Pro: name, description, monthly and yearly price (GST included, NUMERIC), member, monthly-sales and (Phase 20) monthly assistant-question limits (NULL = unlimited), paid features (JSONB), available flag. Never deleted |
 | `subscriptions`          | 19 ✅ | exactly one per business: plan, status (`TRIALING`/`ACTIVE`/`PAST_DUE`), cycle, trial end, current period start/end, grace end, reminders already sent |
 | `billing_payments`       | 19 ✅ | billing records: plan + cycle, status (`CREATED`/`PAID`/`FAILED`), provider (`RAZORPAY`/`FAKE`/`MANUAL`) and its order/payment ids (unique), list price, upgrade credit, amount, GST split, invoice number (unique), seller/buyer snapshots, period, paid/applied timestamps, failure reason, bank reference/note |
 | `billing_invoice_counters` | 19 ✅ | last invoice number per financial year (`2026-27`) |

@@ -41,7 +41,8 @@ export type Permission =
   | "messaging:manage"
   | "messages:view"
   | "messages:send"
-  | "billing:manage";
+  | "billing:manage"
+  | "assistant:use";
 
 export interface User {
   id: string;

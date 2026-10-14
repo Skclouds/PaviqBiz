@@ -12,6 +12,7 @@ import { formatDate, formatINR } from "@/utils/format";
 export const FEATURE_LABEL: Record<PlanFeature, string> = {
   PURCHASES: "Suppliers and purchase bills",
   MESSAGING: "WhatsApp and email messages to customers",
+  AI_ASSISTANT: "AI business assistant",
 };
 
 export const ALL_FEATURES = Object.keys(FEATURE_LABEL) as PlanFeature[];

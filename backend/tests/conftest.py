@@ -29,6 +29,7 @@ from app.services.account_service import (
     reset_ip_limiter,
     verify_resend_limiter,
 )
+from app.services.assistant_service import assistant_limiter
 from app.services.auth_service import account_limiter, login_limiter
 from app.services.invitation_service import invite_limiter
 
@@ -97,6 +98,7 @@ def app(db_session: Session) -> FastAPI:
         verify_resend_limiter,
         change_password_limiter,
         invite_limiter,
+        assistant_limiter,
     ):
         limiter.clear()
     # Emails go to an in-memory outbox (whatever ENVIRONMENT the local .env says).

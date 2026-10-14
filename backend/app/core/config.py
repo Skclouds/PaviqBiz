@@ -95,9 +95,27 @@ class Settings(BaseSettings):
     BILLING_GST_RATE: int = Field(default=18, ge=0, le=28)
     BILLING_SUPPORT_EMAIL: str | None = None  # shown to businesses for billing questions
     TRIAL_DAYS: int = Field(default=14, ge=0, le=90)
+    # Show plan prices and limits on the public website (landing page). Off until PaviqLabs has
+    # approved the values in the plans table, so placeholder prices never reach visitors.
+    PUBLISH_PRICING: bool = False
     BILLING_GRACE_DAYS: int = Field(default=7, ge=0, le=30)
     # Platform admins (PaviqLabs staff) must sign in again after this many hours.
     PLATFORM_ADMIN_SESSION_HOURS: int = Field(default=12, ge=1, le=72)
+
+    # AI business assistant (Phase 20). Answers come from Claude (Anthropic's API), using only
+    # the results of permission-checked PaviqBiz tools. Off unless set to "anthropic" with a key:
+    # there is no fake mode, so nobody ever sees invented answers.
+    AI_PROVIDER: Literal["anthropic", "disabled"] = "disabled"
+    ANTHROPIC_API_KEY: str | None = None  # secret: server only
+    AI_MODEL: str = "claude-sonnet-5-5"
+    AI_API_URL: str = "https://api.anthropic.com/v1"
+    AI_TIMEOUT_SECONDS: int = Field(default=60, ge=5, le=120)
+    AI_MAX_TOOL_ROUNDS: int = Field(default=6, ge=1, le=10)
+    # No new model call starts after this many seconds on one question (keeps the whole answer
+    # inside Nginx's 180s limit for /api/v1/assistant/ask: budget + one AI_TIMEOUT_SECONDS call).
+    AI_TOTAL_BUDGET_SECONDS: int = Field(default=100, ge=10, le=600)
+    AI_MAX_OUTPUT_TOKENS: int = Field(default=1200, ge=200, le=4000)
+    AI_QUESTIONS_PER_MINUTE: int = Field(default=6, ge=1, le=60)  # per person
 
     # Background worker (Phase 16): how often an idle worker polls, and jobs per pass.
     WORKER_POLL_SECONDS: float = Field(default=2.0, gt=0, le=60)
@@ -174,6 +192,8 @@ class Settings(BaseSettings):
             raise ValueError(
                 "Set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET for Razorpay"
             )
+        if self.AI_PROVIDER == "anthropic" and not self.ANTHROPIC_API_KEY:
+            raise ValueError("Set ANTHROPIC_API_KEY to use AI_PROVIDER=anthropic")
         if self.DATA_ENCRYPTION_KEY:
             from cryptography.fernet import Fernet
 

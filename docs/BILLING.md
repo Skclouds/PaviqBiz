@@ -15,6 +15,9 @@ payments made from then on.
 | Growth | ₹499 a month / ₹4,990 a year | 5 | 1,000 | Suppliers & purchase bills, customer messaging |
 | Pro | ₹999 a month / ₹9,990 a year | 20 | No limit | Suppliers & purchase bills, customer messaging |
 
+Phase 20 adds the **AI assistant** to Growth (200 questions a month) and Pro (1,000), also
+placeholders. See [ASSISTANT.md](ASSISTANT.md).
+
 These are starting values for PaviqLabs to set, not researched pricing. Every plan includes
 customers, sales, invoices, payments, stock, expenses, tasks, collections and reports.
 
@@ -135,6 +138,7 @@ log out. Data is kept.
 | `TRIAL_DAYS` | 14 | 0 = new businesses start on Starter |
 | `BILLING_GRACE_DAYS` | 7 | Days of features after a paid period ends |
 | `PLATFORM_ADMIN_SESSION_HOURS` | 12 | Staff must sign in again after this |
+| `PUBLISH_PRICING` | false | Show prices, limits, trial and grace days on the public website (`GET /api/v1/public/pricing`). While off, the website still shows the plans' names and which features each includes, with "Price announced soon". Turn on only after the plan values are approved |
 
 ## Known limitations
 

@@ -9,6 +9,7 @@ import {
   MessageCircle,
   Pencil,
   Phone,
+  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { use, useCallback, useState } from "react";
@@ -92,6 +93,17 @@ export function CustomerDetail({ params }: { params: Promise<{ id: string }> }) 
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {can("assistant:use") ? (
+            <Button asChild variant="outline">
+              <Link
+                href={`/assistant?q=${encodeURIComponent(
+                  `Summarise ${customer.name}'s account: what they owe, anything overdue, and any promise to pay.`,
+                )}`}
+              >
+                <Sparkles /> Ask the assistant
+              </Link>
+            </Button>
+          ) : null}
           {can("customers:update") ? (
             <CustomerFormDialog
               customer={customer}

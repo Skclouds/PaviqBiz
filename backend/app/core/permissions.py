@@ -57,6 +57,8 @@ class Permission(StrEnum):
     MESSAGES_SEND = "messages:send"
     # PaviqBiz plan and billing (Phase 19): what the business pays PaviqLabs. Owners only.
     BILLING_MANAGE = "billing:manage"
+    # AI assistant (Phase 20). Each tool it uses still needs that area's own permission.
+    ASSISTANT_USE = "assistant:use"
 
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
@@ -84,6 +86,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.COLLECTIONS_MANAGE,
             Permission.MESSAGES_VIEW,
             Permission.MESSAGES_SEND,
+            Permission.ASSISTANT_USE,
         }
     ),
 }

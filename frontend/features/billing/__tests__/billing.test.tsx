@@ -46,17 +46,17 @@ const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISO
 const plans: Plan[] = [
   {
     id: "p1", code: "STARTER", name: "Starter", description: "Getting started", price_monthly: "0.00",
-    price_yearly: "0.00", max_members: 2, max_sales_per_month: 50, features: [], is_free: true,
+    price_yearly: "0.00", max_members: 2, max_sales_per_month: 50, max_ai_questions_per_month: null, features: [], is_free: true,
     is_available: true,
   },
   {
     id: "p2", code: "GROWTH", name: "Growth", description: "Busy shop", price_monthly: "499.00",
-    price_yearly: "4990.00", max_members: 5, max_sales_per_month: 1000,
+    price_yearly: "4990.00", max_members: 5, max_sales_per_month: 1000, max_ai_questions_per_month: 200,
     features: ["PURCHASES", "MESSAGING"], is_free: false, is_available: true,
   },
   {
     id: "p3", code: "PRO", name: "Pro", description: "Larger teams", price_monthly: "999.00",
-    price_yearly: "9990.00", max_members: 20, max_sales_per_month: null,
+    price_yearly: "9990.00", max_members: 20, max_sales_per_month: null, max_ai_questions_per_month: 1000,
     features: ["PURCHASES", "MESSAGING"], is_free: false, is_available: true,
   },
 ]; // prettier-ignore

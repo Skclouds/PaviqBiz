@@ -89,6 +89,7 @@ class PlanUpdateIn(BaseModel):
     price_yearly: PlanPrice | None = None
     max_members: int | None = Field(default=None, ge=1, le=10000)
     max_sales_per_month: int | None = Field(default=None, ge=1, le=10_000_000)
+    max_ai_questions_per_month: int | None = Field(default=None, ge=1, le=100_000)
     features: list[Feature] | None = None
     is_available: bool | None = None
     note: Note

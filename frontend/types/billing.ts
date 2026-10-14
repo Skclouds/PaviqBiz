@@ -4,7 +4,7 @@ export type BillingCycle = "MONTHLY" | "YEARLY";
 export type SubscriptionStatus = "TRIALING" | "ACTIVE" | "PAST_DUE";
 export type BillingPaymentStatus = "CREATED" | "PAID" | "FAILED";
 export type BillingProvider = "RAZORPAY" | "FAKE" | "MANUAL";
-export type PlanFeature = "PURCHASES" | "MESSAGING";
+export type PlanFeature = "PURCHASES" | "MESSAGING" | "AI_ASSISTANT";
 
 export interface Plan {
   id: string;
@@ -16,6 +16,8 @@ export interface Plan {
   /** null = unlimited */
   max_members: number | null;
   max_sales_per_month: number | null;
+  /** AI assistant answers a month (Phase 20); null = no limit. */
+  max_ai_questions_per_month: number | null;
   features: PlanFeature[];
   is_free: boolean;
   is_available: boolean;

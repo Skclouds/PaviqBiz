@@ -105,7 +105,7 @@ def to_starter(db: Session, client: TestClient) -> None:
 def test_new_business_starts_a_growth_trial(owner: TestClient) -> None:
     sub = me(owner)["organization"]["subscription"]
     assert sub["plan_code"] == "GROWTH" and sub["status"] == "TRIALING"
-    assert set(sub["features"]) == {"PURCHASES", "MESSAGING"}
+    assert set(sub["features"]) == {"PURCHASES", "MESSAGING", "AI_ASSISTANT"}
     data = summary(owner)
     assert [p["code"] for p in data["plans"]] == ["STARTER", "GROWTH", "PRO"]
     assert data["usage"]["members"] == 1 and data["usage"]["max_members"] == 5

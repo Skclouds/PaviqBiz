@@ -23,7 +23,10 @@ REST + JSON. Base path **`/api/v1`**. Interactive docs at `/docs` (disabled when
 
 ## Authentication & organizations (Phase 2)
 
-Browser auth uses HTTP-only cookies set by the API; clients never handle tokens.
+Browser auth uses HTTP-only cookies set by the API; clients never handle tokens. The Android
+app (Mobile M1) uses the endpoints below that return the same tokens in the body, then sends
+`Authorization: Bearer <access token>`, which every endpoint accepts in place of the `pb_access`
+cookie. See [MOBILE_APP.md](MOBILE_APP.md).
 
 | Method & path | Needs | Purpose |
 | --- | --- | --- |
@@ -31,6 +34,9 @@ Browser auth uses HTTP-only cookies set by the API; clients never handle tokens.
 | `POST /api/v1/auth/login` | – | `{email, password}`, sets cookies. `401 INVALID_CREDENTIALS`, `429 TOO_MANY_REQUESTS` |
 | `POST /api/v1/auth/refresh` | refresh cookie | Rotates the refresh token and issues a new access token. `401 SESSION_EXPIRED` also clears cookies |
 | `POST /api/v1/auth/logout` | – | Revokes the session (including all rotated tokens), clears cookies |
+| `POST /api/v1/auth/mobile/login` | – | App sign-in `{email, password}` → `{session, tokens}`; no cookies. Same rate limits and errors as login |
+| `POST /api/v1/auth/mobile/refresh` | – | `{refresh_token}` → new `{session, tokens}`; reuse of an old token ends the session family. `401 SESSION_EXPIRED` |
+| `POST /api/v1/auth/mobile/logout` | – | `{refresh_token?}` (+ optional Bearer): revokes the session family |
 | `GET /api/v1/auth/me` | signed in | `{user, organization, memberships}`; `organization` is the active business with `role` and `permissions` |
 | `POST /api/v1/auth/switch-organization` | signed in | `{organization_id}`; must be a member, else `404` |
 | `GET /api/v1/organizations` | signed in | Businesses I belong to |
@@ -79,6 +85,7 @@ STAFF can view, add and edit customers; archiving and restoring are OWNER-only.
 | `GET /api/v1/sales` | `sales:view` | Paginated. `q` (sale number like `S-0012`/`12`, or customer name), `customer_id`, `status` = `completed` (default) \| `cancelled` \| `all`, `payment` = `unpaid` \| `partial` \| `paid` \| `due`, `date_from`, `date_to`, `sort` = `-sale_date` (default) \| `sale_date` \| `-total` \| `total` |
 | `GET /api/v1/sales/summary` | `sales:view` | `{count, total_sales, total_tax, amount_paid, outstanding}` over completed sales; optional `customer_id`, `date_from`, `date_to` |
 | `POST /api/v1/sales` | `sales:create` | Create (body below) |
+| `POST /api/v1/sales/preview` | `sales:create` | Same body as create → the lines, CGST/SGST/IGST split and totals the server **would** save. Saves nothing (no number, no stock). Used by the Android app before Save |
 | `GET /api/v1/sales/{id}` | `sales:view` | Sale with lines |
 | `PUT /api/v1/sales/{id}` | `sales:update` | Replace customer, dates, notes and **all** lines. `409 SALE_HAS_PAYMENTS` / `SALE_CANCELLED` |
 | `POST /api/v1/sales/{id}/cancel` | `sales:cancel` | `{reason}`. Kept in records, excluded from totals |
@@ -175,6 +182,46 @@ OWNER-only.
 The session (`/auth/me`) carries `organization.subscription` (plan, status, features, dates),
 `organization.suspended` / `suspension_reason`, and `platform_role` / `platform_permissions`.
 
+## AI assistant (Phase 20)
+
+| Method & path | Needs | Purpose |
+| --- | --- | --- |
+| `GET /api/v1/assistant/status` | `assistant:use` | Available or why not (`not_configured`, `not_in_plan`, `limit_reached`), questions used/limit, areas this role covers |
+| `POST /api/v1/assistant/ask` | `assistant:use` + plan feature | `{question, conversation_id?}` → saved question and answer (with `sources` and proposed `actions`) |
+| `GET /api/v1/assistant/conversations` | `assistant:use` | The person's own conversations |
+| `GET /api/v1/assistant/conversations/{id}` | `assistant:use` | Messages with sources and actions (own conversations only) |
+| `DELETE /api/v1/assistant/conversations/{id}` | `assistant:use` | Delete own conversation |
+| `POST /api/v1/assistant/actions/{id}/confirm` | `assistant:use` + `tasks:use` | Runs the proposed action (idempotent) |
+| `POST /api/v1/assistant/actions/{id}/cancel` | `assistant:use` | Dismiss a proposal |
+
+Errors: `ASSISTANT_NOT_CONFIGURED` (503), `ASSISTANT_UNAVAILABLE` (503), `FEATURE_NOT_IN_PLAN` /
+`PLAN_LIMIT_REACHED` (403), `TOO_MANY_REQUESTS` (429), `ACTION_CLOSED` / `ACTION_EXPIRED` (409).
+See [ASSISTANT.md](ASSISTANT.md).
+
+## Import (Phase 21)
+
+Customers and products from Excel/CSV. Permission depends on the list: `customers:create` for
+customers, `products:manage` for products. `{kind}` is `customers` or `products`. See
+[IMPORT.md](IMPORT.md).
+
+| Method & path | Needs | Purpose |
+| --- | --- | --- |
+| `GET /api/v1/imports/{kind}/template.csv` | per kind | Header-only CSV template (UTF-8 with BOM) |
+| `POST /api/v1/imports/{kind}/preview` | per kind | `{filename, content_base64}` (≤ 2 MB, ≤ 2,000 rows): checks every row, returns ready / duplicate / error rows with reasons. Saves nothing to the business |
+| `GET /api/v1/imports/{id}` | per kind | The preview again |
+| `POST /api/v1/imports/{id}/commit` | per kind | Re-checks duplicates, adds the ready rows in one transaction; idempotent |
+| `GET /api/v1/imports?kind=` | per kind | Last 20 imports |
+
+Errors: `VALIDATION_ERROR` (422; unreadable file, too large, missing required column, with the
+message in `details[0].message`), `IMPORT_NOT_FOUND` (404), `IMPORT_EXPIRED` (409, preview
+older than an hour), `PERMISSION_DENIED` (403).
+
+## Public website
+
+| Method & path | Needs | Purpose |
+| --- | --- | --- |
+| `GET /api/v1/public/pricing` | nothing (public) | Plans from the same `plans` table billing enforces, plus trial/grace days, GST and payment mode, support email. While `PUBLISH_PRICING` is off, `published: false` and no plans, prices or terms |
+
 ## Platform admin (Phase 19)
 
 PaviqLabs staff only (`platform_admins`, granted by `python -m app.cli platform-admin grant`).
@@ -260,6 +307,7 @@ Owners only: `suppliers:view` / `suppliers:manage` / `purchases:view` / `purchas
 | `GET /api/v1/suppliers/{id}/payments`, `…/activity` | purchases:view / suppliers:view | payment history (incl. voided), audit trail |
 | `GET /api/v1/purchases` | purchases:view | `q` (P-number, bill no., supplier), `supplier_id`, `status`, `payment` unpaid/partial/paid/due/overdue, dates, `sort` |
 | `GET /api/v1/purchases/summary` | purchases:view | totals over completed bills: count, total, tax, paid, `balance_due`, overdue |
+| `POST /api/v1/purchases/preview` | purchases:manage (+ plan) | Same body as create → lines, CGST/SGST/IGST split and totals the server **would** save. Saves nothing: no number, no stock, no cost change. Used by the Android app |
 | `POST /api/v1/purchases` | purchases:manage | records a bill: `supplier_id`, optional `bill_number` (supplier's), `bill_date` (default today, not future), `due_date`, `items[]` (`product_id?`, `description`, `quantity`, `unit_cost`, `discount`, `tax_rate?`, `hsn_code?`), optional `payment` `{method, amount?, reference?}` paid at entry |
 | `GET /api/v1/purchases/{id}` | purchases:view | bill with lines (CGST/SGST/IGST split) and payments |
 | `PUT /api/v1/purchases/{id}` | purchases:manage | replace while unpaid (409 `PURCHASE_HAS_PAYMENTS` / `PURCHASE_CANCELLED`) |

@@ -21,10 +21,27 @@ Each phase is delivered, verified and approved before the next starts.
 | 15    | Customer statements & collections: statements, payment history, promise-to-pay, reminder preparation | ✅ Done |
 | 16    | Reliable scheduled work: job queue, worker, scheduled reminders (in-app + email), email retries, cleanup | ✅ Done |
 | 17    | WhatsApp & email to customers: WhatsApp Cloud API + email, consent/opt-out, approved templates, costs and limits, retries, delivery status | ✅ Done |
+| 20    | AI business assistant: answers from permission-checked tools (Claude), sources with periods, proposed actions with confirmation, private conversations, plan feature + monthly limit, safe failure | ✅ Done (off until an API key is set) |
 | 19    | Commercial SaaS: plans, limits and paid features enforced by the API, trials, prepaid Razorpay payments, renewals/upgrades, GST invoices, billing emails, platform admin console (separate roles, CLI-granted, audited), suspension | ✅ Done |
+| 21    | Data import: customers and products from Excel/CSV with a checked preview (row-level errors, duplicate detection, Hindi/Marathi column names), one-transaction commit, opening stock via the stock ledger, history | ✅ Done |
 | 18    | Languages & installable app: Hindi/Marathi for the main screens (account preference), Devanagari in PDFs, PWA (install, offline notice only) | ✅ Done (beta languages) |
 
-Next: AI assistant (20).
+Phases 1–21 are built. Phase 21 (import) was chosen from the competitor pain-point research:
+switching from Excel or another app without retyping everything. Suggested next: full data
+export (ZIP of CSVs), then customer opening balances as a proper ledger document. See
+PROJECT_HANDOFF.md for launch preparation.
+
+## Android app (mobile phases)
+
+| Phase | Scope | Status |
+| ----- | ----- | ------ |
+| M1 | Foundation: `mobile/` Expo app, secure sign-in (bearer tokens via `/auth/mobile/*`), business switching, real dashboard, EN/HI/MR, EAS profiles, website `/download` page | ✅ Done (not yet built on EAS or published) |
+| M2 | Daily selling: customers, product search, new sale (GST from the API via `/sales/preview`), payments, invoice/receipt PDFs | ✅ Done |
+| M3 | Store operations: collections (promises, follow-ups, reminders), stock, expenses, tasks, purchases (bills via `/purchases/preview`) and supplier payments | ✅ Done |
+| M4 | Business insight: reports (CSV share), notifications, assistant (when available and in plan) | ✅ Done |
+| M5 | Hardening: offline banner, calendar dates, accessibility test, link safety, EAS versioning, release checklist ([ANDROID_RELEASE.md](ANDROID_RELEASE.md)) | ✅ Code done; release steps are PaviqLabs' (Play account, privacy policy, real-device QA, native-speaker review) |
+
+See [MOBILE_APP.md](MOBILE_APP.md).
 
 ## End-to-end coverage (Playwright)
 

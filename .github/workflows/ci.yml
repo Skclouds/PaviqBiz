@@ -76,6 +76,30 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: ""
 
+  mobile:
+    name: Android app (lint, types, tests, bundle)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test -- --ci
+      # Proves the release JavaScript bundle builds. Native APK/AAB builds run on EAS
+      # (docs/MOBILE_APP.md). No npm-audit gate yet: current advisories are in Expo/Metro build
+      # tooling with only breaking --force fixes; recheck on each Expo SDK update.
+      - run: npx expo export --platform android --output-dir dist
+        env:
+          EXPO_PUBLIC_API_URL: https://ci.invalid
+
   e2e:
     name: End-to-end (Playwright against the Docker stack)
     runs-on: ubuntu-latest
@@ -150,7 +174,12 @@ jobs:
           context: frontend
           push: ${{ env.PUSH == 'true' }}
           # Empty = same origin: Nginx serves /api next to the web app.
-          build-args: NEXT_PUBLIC_API_URL=
+          # NEXT_PUBLIC_SITE_URL: set the repository variable once the domain is final.
+          build-args: |
+            NEXT_PUBLIC_API_URL=
+            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL }}
+            NEXT_PUBLIC_ANDROID_APP_URL=${{ vars.NEXT_PUBLIC_ANDROID_APP_URL }}
+            NEXT_PUBLIC_ANDROID_APP_CHANNEL=${{ vars.NEXT_PUBLIC_ANDROID_APP_CHANNEL || 'play' }}
           tags: |
             ${{ steps.names.outputs.frontend }}:${{ github.sha }}
             ${{ steps.names.outputs.frontend }}:latest

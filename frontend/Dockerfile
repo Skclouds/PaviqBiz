@@ -13,6 +13,14 @@ FROM base AS build
 # Inlined into the browser bundle at build time. Empty = same origin (behind Nginx).
 ARG NEXT_PUBLIC_API_URL=""
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+# Public website address for the canonical URL, sitemap and social previews. Empty = omitted.
+ARG NEXT_PUBLIC_SITE_URL=""
+ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
+# Android app link on /download (real Play listing or test build). Empty = "coming soon".
+ARG NEXT_PUBLIC_ANDROID_APP_URL=""
+ENV NEXT_PUBLIC_ANDROID_APP_URL=${NEXT_PUBLIC_ANDROID_APP_URL}
+ARG NEXT_PUBLIC_ANDROID_APP_CHANNEL="play"
+ENV NEXT_PUBLIC_ANDROID_APP_CHANNEL=${NEXT_PUBLIC_ANDROID_APP_CHANNEL}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

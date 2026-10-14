@@ -3,6 +3,14 @@
 from app.core.database import Base
 from app.models.account_token import AccountToken, TokenPurpose
 from app.models.activity_log import ActivityLog
+from app.models.assistant import (
+    ActionKind,
+    ActionStatus,
+    AssistantAction,
+    AssistantConversation,
+    AssistantMessage,
+    AssistantRole,
+)
 from app.models.auth_session import AuthSession
 from app.models.billing import (
     BillingCycle,
@@ -22,6 +30,7 @@ from app.models.collection import (
     PromiseStatus,
 )
 from app.models.customer import Customer
+from app.models.data_import import ImportBatch, ImportKind, ImportStatus
 from app.models.email_message import EmailMessage, EmailStatus
 from app.models.expense import Expense, ExpenseCategory
 from app.models.inventory import InventoryTransaction, StockMovement
@@ -46,6 +55,12 @@ from app.models.user import User
 
 __all__ = [
     "AccountToken",
+    "ActionKind",
+    "ActionStatus",
+    "AssistantAction",
+    "AssistantConversation",
+    "AssistantMessage",
+    "AssistantRole",
     "ActivityLog",
     "AuthSession",
     "Base",
@@ -56,6 +71,9 @@ __all__ = [
     "BillingProvider",
     "CollectionFollowUp",
     "Customer",
+    "ImportBatch",
+    "ImportKind",
+    "ImportStatus",
     "CustomerMessage",
     "EmailMessage",
     "EmailStatus",

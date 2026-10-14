@@ -70,6 +70,8 @@ class Plan(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     price_yearly: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     max_members: Mapped[int | None] = mapped_column(Integer)
     max_sales_per_month: Mapped[int | None] = mapped_column(Integer)
+    # AI assistant answers a month (Phase 20); only matters with the AI_ASSISTANT feature.
+    max_ai_questions_per_month: Mapped[int | None] = mapped_column(Integer)
     features: Mapped[list[str]] = mapped_column(JSONB, default=list)  # app.billing.plans.Feature
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     is_available: Mapped[bool] = mapped_column(Boolean, server_default=true(), default=True)

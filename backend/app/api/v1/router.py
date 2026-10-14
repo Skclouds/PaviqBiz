@@ -5,18 +5,22 @@ from fastapi import APIRouter
 from app.api.dependencies import AppSettings
 from app.api.v1 import (
     admin,
+    assistant,
     auth,
     billing,
     collections,
     customers,
     dashboard,
     expenses,
+    imports,
     inventory,
     invitations,
     messaging,
+    mobile_auth,
     organizations,
     payments,
     products,
+    public,
     purchases,
     reports,
     sales,
@@ -42,6 +46,7 @@ def api_info(settings: AppSettings) -> ApiResponse[ApiInfo]:
 
 
 api_router.include_router(auth.router)
+api_router.include_router(mobile_auth.router)
 api_router.include_router(organizations.router)
 api_router.include_router(invitations.router)
 api_router.include_router(customers.router)
@@ -61,3 +66,6 @@ api_router.include_router(messaging.router)
 api_router.include_router(webhooks.router)
 api_router.include_router(billing.router)
 api_router.include_router(admin.router)
+api_router.include_router(public.router)
+api_router.include_router(assistant.router)
+api_router.include_router(imports.router)

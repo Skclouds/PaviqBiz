@@ -66,6 +66,7 @@ function PlanEditor({ plan, onSaved }: { plan: AdminPlan; onSaved: (plans: Admin
     price_yearly: plan.price_yearly,
     max_members: plan.max_members?.toString() ?? "",
     max_sales_per_month: plan.max_sales_per_month?.toString() ?? "",
+    max_ai_questions_per_month: plan.max_ai_questions_per_month?.toString() ?? "",
     features: plan.features,
     is_available: plan.is_available,
     note: "",
@@ -87,6 +88,8 @@ function PlanEditor({ plan, onSaved }: { plan: AdminPlan; onSaved: (plans: Admin
       input.max_members = limitValue(form.max_members);
     if (limitValue(form.max_sales_per_month) !== plan.max_sales_per_month)
       input.max_sales_per_month = limitValue(form.max_sales_per_month);
+    if (limitValue(form.max_ai_questions_per_month) !== plan.max_ai_questions_per_month)
+      input.max_ai_questions_per_month = limitValue(form.max_ai_questions_per_month);
     if ([...form.features].sort().join() !== [...plan.features].sort().join())
       input.features = form.features;
     if (form.is_available !== plan.is_available) input.is_available = form.is_available;
@@ -187,6 +190,18 @@ function PlanEditor({ plan, onSaved }: { plan: AdminPlan; onSaved: (plans: Admin
               />
             </FormField>
           </div>
+          <FormField
+            id={`${plan.code}-ai`}
+            label="Assistant questions a month"
+            hint="Used only when the AI assistant feature is on. Empty = no limit"
+          >
+            <Input
+              id={`${plan.code}-ai`}
+              inputMode="numeric"
+              value={form.max_ai_questions_per_month}
+              onChange={(e) => set("max_ai_questions_per_month", e.target.value)}
+            />
+          </FormField>
           <fieldset className="space-y-1.5 text-sm">
             <legend className="mb-1 font-medium">Paid features</legend>
             {ALL_FEATURES.map((feature) => (

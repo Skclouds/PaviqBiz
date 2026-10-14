@@ -84,6 +84,7 @@ export interface PlanUpdateInput {
   price_yearly?: string;
   max_members?: number | null;
   max_sales_per_month?: number | null;
+  max_ai_questions_per_month?: number | null;
   features?: PlanFeature[];
   is_available?: boolean;
   note: string;
