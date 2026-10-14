@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Sans_Devanagari } from "next/font/google";
 
 import { Toaster } from "@/components/ui/sonner";
+import { appConfig } from "@/lib/config";
 import { I18nProvider } from "@/lib/i18n";
 import { ServiceWorkerRegistration } from "@/features/pwa/service-worker-registration";
 
@@ -26,12 +27,13 @@ const devanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
+  ...(appConfig.siteUrl ? { metadataBase: new URL(appConfig.siteUrl) } : {}),
   title: {
     default: "PaviqBiz — Run your business from one place",
     template: "%s · PaviqBiz",
   },
   description:
-    "Customers, sales, payments, expenses, tasks and stock for small Indian businesses. By PaviqLabs.",
+    "Sales, GST invoices, payments, collections, stock and expenses for small Indian businesses. By PaviqLabs.",
   applicationName: "PaviqBiz",
   appleWebApp: { capable: true, title: "PaviqBiz", statusBarStyle: "default" },
   formatDetection: { telephone: false },

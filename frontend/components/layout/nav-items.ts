@@ -10,6 +10,7 @@ import {
   ReceiptText,
   Send,
   Settings,
+  Sparkles,
   ShoppingCart,
   Truck,
   Users,
@@ -33,6 +34,13 @@ export interface NavItem {
 
 export const dashboardNav: NavItem[] = [
   { label: "Dashboard", labelKey: "nav.dashboard", href: "/dashboard", icon: LayoutDashboard },
+  {
+    label: "Assistant",
+    labelKey: "nav.assistant",
+    href: "/assistant",
+    icon: Sparkles,
+    permission: "assistant:use",
+  },
   { label: "Customers", labelKey: "nav.customers", href: "/customers", icon: Users },
   { label: "Sales", labelKey: "nav.sales", href: "/sales", icon: ShoppingCart },
   { label: "Products", labelKey: "nav.products", href: "/products", icon: Package },

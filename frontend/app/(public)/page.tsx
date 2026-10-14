@@ -1,70 +1,84 @@
-import { ArrowRight, CheckCircle2 } from "lucide-react";
-import Link from "next/link";
+import type { Metadata } from "next";
 
-import { Button } from "@/components/ui/button";
-import { FeatureGrid } from "@/features/marketing/components/feature-grid";
-import { HeroPreview } from "@/features/marketing/components/hero-preview";
+import { DifferenceSection } from "@/features/marketing/components/difference-section";
+import {
+  BuiltBy,
+  Faq,
+  GetTheApp,
+  FinalCta,
+  GettingStarted,
+} from "@/features/marketing/components/closing-sections";
+import { Hero } from "@/features/marketing/components/hero";
+import { IndiaSection } from "@/features/marketing/components/india-section";
+import { PricingSection } from "@/features/marketing/components/pricing-section";
+import { ProblemSection } from "@/features/marketing/components/problem-section";
+import { TrustSection } from "@/features/marketing/components/trust-section";
+import { Walkthrough } from "@/features/marketing/components/walkthrough";
+import { appConfig } from "@/lib/config";
 
-const highlights = ["Works on any phone", "Rupee-first, GST-ready", "Your data stays private"];
+const title = "PaviqBiz: GST billing, payments and customers for Indian small businesses";
+const description =
+  "Sales, GST invoices, payments and dues, collections, stock and expenses in one place. See what needs your attention today and follow up with customers. Free Starter plan.";
+
+export const metadata: Metadata = {
+  title: { absolute: title },
+  description,
+  alternates: appConfig.siteUrl ? { canonical: "/" } : undefined,
+  openGraph: {
+    type: "website",
+    siteName: "PaviqBiz",
+    title,
+    description,
+    locale: "en_IN",
+    ...(appConfig.siteUrl ? { url: "/" } : {}),
+  },
+  twitter: { card: "summary", title, description },
+};
+
+// Only facts about the product (no ratings, reviews or prices).
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "PaviqBiz",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  description,
+  inLanguage: ["en-IN", "hi-IN", "mr-IN"],
+  publisher: {
+    "@type": "Organization",
+    name: "PaviqLabs",
+    sameAs: [appConfig.contact.linkedin],
+    contactPoint: {
+      "@type": "ContactPoint",
+      telephone: appConfig.contact.phone,
+      contactType: "customer support",
+      areaServed: "IN",
+      availableLanguage: ["en", "hi", "mr"],
+    },
+  },
+  ...(appConfig.siteUrl ? { url: appConfig.siteUrl } : {}),
+};
 
 export default function HomePage() {
   return (
     <>
-      <section className="relative overflow-hidden">
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 bg-gradient-to-b from-brand-tint via-background to-background"
-        />
-        <div
-          aria-hidden
-          className="absolute -top-32 -right-32 -z-10 size-96 rounded-full bg-brand-sky/20 blur-3xl"
-        />
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2">
-          <div className="space-y-6">
-            <span className="inline-flex items-center rounded-full border bg-card px-3 py-1 text-xs font-medium text-brand-blue">
-              Built for small Indian businesses
-            </span>
-            <h1 className="text-4xl font-bold tracking-tight text-balance text-brand-navy sm:text-5xl">
-              Run your whole business from one simple app.
-            </h1>
-            <p className="max-w-xl text-lg text-pretty text-muted-foreground">
-              Track customers, sales, payments, expenses, tasks and stock — without spreadsheets or
-              notebooks. Know who owes you money and what needs doing today.
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg">
-                <Link href="/signup">
-                  Start free <ArrowRight />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline">
-                <Link href="/login">I already have an account</Link>
-              </Button>
-            </div>
-            <ul className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:gap-5">
-              {highlights.map((item) => (
-                <li key={item} className="flex items-center gap-1.5">
-                  <CheckCircle2 className="size-4 text-success" aria-hidden />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <HeroPreview />
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <div className="mb-10 max-w-2xl space-y-2">
-          <h2 className="text-3xl font-semibold tracking-tight text-brand-navy">
-            Everything your business runs on
-          </h2>
-          <p className="text-muted-foreground">
-            Six simple modules that work together, so your dashboard always shows the real picture.
-          </p>
-        </div>
-        <FeatureGrid />
-      </section>
+      <script
+        type="application/ld+json"
+        // Static, built from constants above (no user input).
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
+      <Hero />
+      <ProblemSection />
+      <DifferenceSection />
+      <Walkthrough />
+      <IndiaSection />
+      <TrustSection />
+      <BuiltBy />
+      <PricingSection />
+      <GettingStarted />
+      <GetTheApp androidAvailable={appConfig.androidApp.url !== ""} />
+      <Faq />
+      <FinalCta />
     </>
   );
 }
