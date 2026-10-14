@@ -3,12 +3,14 @@
 import {
   Archive,
   ArchiveRestore,
+  FileSpreadsheet,
   MoreHorizontal,
   Package,
   Pencil,
   Plus,
   SearchX,
 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
@@ -39,6 +41,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session-provider";
 import { ProductFormDialog } from "@/features/products/components/product-form-dialog";
 import { useApiResource } from "@/hooks/use-api-resource";
+import { useT } from "@/lib/i18n";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/api-client";
@@ -51,6 +54,7 @@ const PAGE_SIZE = 20;
 
 export function ProductsView() {
   const { can } = useSession();
+  const { t } = useT();
   const canManage = can("products:manage");
   const [search, setSearch] = useState("");
   const q = useDebouncedValue(search.trim(), 300);
@@ -83,14 +87,21 @@ export function ProductsView() {
         description="What you sell. Picking an item on a sale fills in its price and GST."
         actions={
           canManage ? (
-            <ProductFormDialog
-              trigger={
-                <Button>
-                  <Plus /> Add product
-                </Button>
-              }
-              onSaved={list.reload}
-            />
+            <>
+              <Button variant="outline" asChild>
+                <Link href="/import?type=products">
+                  <FileSpreadsheet /> {t("imports.button")}
+                </Link>
+              </Button>
+              <ProductFormDialog
+                trigger={
+                  <Button>
+                    <Plus /> Add product
+                  </Button>
+                }
+                onSaved={list.reload}
+              />
+            </>
           ) : null
         }
       />

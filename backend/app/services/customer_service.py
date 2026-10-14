@@ -65,13 +65,22 @@ class CustomerService:
 
     # ---- commands -----------------------------------------------------------------------
 
-    def create(self, data: CustomerCreate) -> Customer:
+    def create(
+        self,
+        data: CustomerCreate,
+        *,
+        commit: bool = True,
+        activity_details: dict[str, object] | None = None,
+    ) -> Customer:
+        """`commit=False` lets a caller (the spreadsheet import) create many customers in one
+        all-or-nothing transaction with the same checks."""
         if data.phone:
             self._ensure_phone_free(data.phone)
         with self._phone_race_guard(data.phone):
             customer = self.customers.add(**data.model_dump(), created_by_id=self.ctx.user.id)
-        self._record("customer.created", customer)
-        self.db.commit()
+        self._record("customer.created", customer, activity_details)
+        if commit:
+            self.db.commit()
         return customer
 
     def update(self, customer_id: uuid.UUID, data: CustomerUpdate) -> Customer:

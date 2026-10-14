@@ -1,6 +1,6 @@
 "use client";
 
-import { Phone, Plus, SearchX, Users } from "lucide-react";
+import { FileSpreadsheet, Phone, Plus, SearchX, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -109,14 +109,21 @@ export function CustomersView() {
         }
         actions={
           can("customers:create") ? (
-            <CustomerFormDialog
-              trigger={
-                <Button>
-                  <Plus /> {t("customers.add")}
-                </Button>
-              }
-              onSaved={onCustomerAdded}
-            />
+            <>
+              <Button variant="outline" asChild>
+                <Link href="/import?type=customers">
+                  <FileSpreadsheet /> {t("imports.button")}
+                </Link>
+              </Button>
+              <CustomerFormDialog
+                trigger={
+                  <Button>
+                    <Plus /> {t("customers.add")}
+                  </Button>
+                }
+                onSaved={onCustomerAdded}
+              />
+            </>
           ) : null
         }
       />

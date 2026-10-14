@@ -9,7 +9,7 @@ import logging
 from dataclasses import dataclass
 from datetime import timedelta
 
-from sqlalchemy import delete, or_
+from sqlalchemy import delete, func, or_, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -18,6 +18,7 @@ from app.core.logging import configure_logging
 from app.models.account_token import AccountToken
 from app.models.auth_session import AuthSession
 from app.models.base import utc_now
+from app.models.data_import import ImportBatch, ImportStatus
 from app.models.email_message import EmailMessage
 from app.models.job import Job, JobStatus, WorkerHeartbeat
 from app.models.notification import Notification
@@ -36,6 +37,10 @@ SUCCEEDED_JOB_RETENTION = timedelta(days=7)
 DEAD_JOB_RETENTION = timedelta(days=90)
 # Heartbeats of workers that stopped (old containers).
 HEARTBEAT_RETENTION = timedelta(days=7)
+# Spreadsheet imports: unconfirmed previews expire after an hour (kept a day), and the copied
+# rows of finished imports are cleared after a week. The summary stays as import history.
+IMPORT_PREVIEW_RETENTION = timedelta(days=1)
+IMPORT_ROWS_RETENTION = timedelta(days=7)
 
 
 @dataclass(frozen=True)
@@ -45,6 +50,7 @@ class CleanupResult:
     account_tokens: int = 0
     email_messages: int = 0
     jobs: int = 0
+    import_previews: int = 0
 
 
 def run_cleanup(db: Session) -> CleanupResult:
@@ -91,6 +97,23 @@ def run_cleanup(db: Session) -> CleanupResult:
         )
         .returning(Job.id)
     ).all()
+    import_previews = db.scalars(
+        delete(ImportBatch)
+        .where(
+            ImportBatch.status == ImportStatus.PREVIEWED,
+            ImportBatch.created_at < now - IMPORT_PREVIEW_RETENTION,
+        )
+        .returning(ImportBatch.id)
+    ).all()
+    db.execute(
+        update(ImportBatch)
+        .where(
+            ImportBatch.status == ImportStatus.COMMITTED,
+            ImportBatch.committed_at < now - IMPORT_ROWS_RETENTION,
+            func.jsonb_array_length(ImportBatch.rows) > 0,
+        )
+        .values(rows=[])
+    )
     db.execute(
         delete(WorkerHeartbeat).where(WorkerHeartbeat.last_seen_at < now - HEARTBEAT_RETENTION)
     )
@@ -101,6 +124,7 @@ def run_cleanup(db: Session) -> CleanupResult:
         account_tokens=len(account_tokens),
         email_messages=len(email_messages),
         jobs=len(jobs),
+        import_previews=len(import_previews),
     )
 
 
@@ -116,6 +140,7 @@ def main() -> None:
             "account_tokens_deleted": result.account_tokens,
             "email_messages_deleted": result.email_messages,
             "jobs_deleted": result.jobs,
+            "import_previews_deleted": result.import_previews,
         },
     )
 

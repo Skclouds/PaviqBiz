@@ -23,6 +23,8 @@ const PROTECTED_PREFIXES = [
   "/collections",
   "/messages",
   "/admin",
+  "/assistant",
+  "/import",
 ];
 const GUEST_ONLY = ["/login", "/signup"];
 
@@ -50,6 +52,8 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/admin/:path*",
+    "/assistant/:path*",
+    "/import/:path*",
     "/settings/:path*",
     "/customers/:path*",
     "/sales/:path*",

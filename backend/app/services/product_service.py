@@ -58,7 +58,15 @@ class ProductService:
             raise NotFoundError("Product not found", code="PRODUCT_NOT_FOUND")
         return product
 
-    def create(self, data: ProductCreate) -> Product:
+    def create(
+        self,
+        data: ProductCreate,
+        *,
+        commit: bool = True,
+        activity_details: dict[str, object] | None = None,
+    ) -> Product:
+        """`commit=False` lets a caller (the spreadsheet import) create many products in one
+        all-or-nothing transaction with the same checks."""
         if data.cost_price is not None:
             self._ensure_can_set_cost()
         if data.sku:
@@ -69,8 +77,9 @@ class ProductService:
             )
         if product.track_stock:
             InventoryService(self.db, self.ctx).record_opening_stock(product, data.opening_stock)
-        self._record("product.created", product)
-        self.db.commit()
+        self._record("product.created", product, activity_details)
+        if commit:
+            self.db.commit()
         return product
 
     def update(self, product_id: uuid.UUID, data: ProductUpdate) -> Product:

@@ -12,6 +12,8 @@ email-validator==2.3.0
 tzdata==2026.5
 # Invoice and receipt PDFs (Phase 12)
 reportlab==5.0.1
+# Reading .xlsx files for customer/product import (Phase 21). Pure Python.
+openpyxl==3.1.5
 pillow==12.3.0
 charset-normalizer==3.5.2
 # Customer messaging (Phase 17): WhatsApp Cloud API calls, encrypting stored provider tokens
