@@ -81,6 +81,46 @@ describe("sign-in flow", () => {
   });
 });
 
+describe("sign-up flow", () => {
+  async function fillSignup(email: string) {
+    await fireEvent.press(await screen.findByRole("button", { name: "Create a free account" }));
+    await fireEvent.changeText(await screen.findByLabelText("Your full name"), "Meena Patil");
+    await fireEvent.changeText(screen.getByLabelText("Email"), email);
+    await fireEvent.changeText(screen.getByLabelText("Password"), "Sup3r-secret");
+    await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
+  }
+
+  it("creates an account, then the business, and shows the trial", async () => {
+    await openApp();
+    await fillSignup("meena@example.com");
+    expect(await screen.findByText("Set up your business")).toBeOnTheScreen();
+    expect(secureStore.get("pb.refresh")).toMatch(/^refresh-1/);
+
+    await fireEvent.changeText(screen.getByLabelText("Business name"), "Meena Stores");
+    await fireEvent.press(screen.getByRole("button", { name: "Start my free trial" }));
+    expect(await screen.findByText("Today at Meena Stores")).toBeOnTheScreen();
+    expect(screen.getByText("Free trial: 14 days left")).toBeOnTheScreen();
+    const created = server.calls.find((c) => c.path === "/organizations");
+    expect(created?.auth).toBe("Bearer access-1");
+    expect(created?.body).toEqual({ name: "Meena Stores" });
+  });
+
+  it("explains an email that is already registered", async () => {
+    await openApp();
+    await fillSignup("owner@example.com");
+    expect(await screen.findByText("An account with this email already exists. Try logging in.")).toBeOnTheScreen();
+    expect(secureStore.has("pb.refresh")).toBe(false);
+  });
+
+  it("asks for every field before calling the server", async () => {
+    await openApp();
+    await fireEvent.press(await screen.findByRole("button", { name: "Create a free account" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Create account" }));
+    expect(await screen.findByText("Fill in your name, email and password.")).toBeOnTheScreen();
+    expect(server.calls).toHaveLength(0);
+  });
+});
+
 describe("signed-in navigation", () => {
   it("returns to a deep-linked screen after sign-in", async () => {
     await openApp("/business");

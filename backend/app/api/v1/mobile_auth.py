@@ -7,9 +7,10 @@ the device's secure storage, and sends the access token as `Authorization: Beare
 No cookies are set here.
 """
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, status
 
 from app.api.dependencies import Client, DbSession, access_token_from
+from app.api.v1.auth import send_signup_confirmation
 from app.core.security import decode_access_token
 from app.schemas.auth import (
     LoginRequest,
@@ -17,6 +18,7 @@ from app.schemas.auth import (
     MobileRefreshRequest,
     MobileSessionOut,
     MobileTokensOut,
+    SignupRequest,
 )
 from app.schemas.common import ApiResponse
 from app.services.auth_service import AuthResult, AuthService
@@ -35,6 +37,17 @@ def _out(result: AuthResult) -> MobileSessionOut:
             refresh_expires_at=t.refresh_expires_at,
         ),
     )
+
+
+@router.post(
+    "/signup", status_code=status.HTTP_201_CREATED, response_model=ApiResponse[MobileSessionOut]
+)
+def mobile_signup(
+    data: SignupRequest, db: DbSession, client: Client
+) -> ApiResponse[MobileSessionOut]:
+    """Creating an account from the app: same rules and per-IP limit as the web signup."""
+    result = AuthService(db).signup(data, client)
+    return ApiResponse(data=_out(result), message=send_signup_confirmation(db, result))
 
 
 @router.post("/login", response_model=ApiResponse[MobileSessionOut])

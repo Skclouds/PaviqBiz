@@ -54,6 +54,9 @@ account_limiter = SlidingWindowLimiter(
     _settings.LOGIN_MAX_ATTEMPTS * 4, _settings.LOGIN_WINDOW_SECONDS
 )
 
+# Account creation per IP: stops scripted mass signups (each one also sends an email).
+signup_limiter = SlidingWindowLimiter(10, 60 * 60)
+
 INVALID_CREDENTIALS = "Incorrect email or password"
 SESSION_EXPIRED = "Your session has expired. Please log in again."
 
@@ -82,6 +85,15 @@ class AuthService:
     # ---- public operations -------------------------------------------------------------
 
     def signup(self, data: SignupRequest, client: ClientInfo) -> AuthResult:
+        signup_key = client.ip_address or "unknown"
+        if signup_limiter.is_blocked(signup_key):
+            logger.warning("auth.signup_rate_limited", extra={"ip": client.ip_address})
+            raise TooManyRequestsError(
+                "Too many accounts were created from your network. Please try again later."
+            )
+        # Every attempt counts (including "email already registered"): also slows down using
+        # signup to find out which emails have accounts.
+        signup_limiter.record_failure(signup_key)
         if self.users.get_by_email(data.email) is not None:
             raise ConflictError(
                 "An account with this email already exists. Try logging in.",

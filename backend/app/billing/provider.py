@@ -51,6 +51,12 @@ def _hmac(secret: str, message: bytes) -> str:
     return hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
 
 
+def _same(expected: str, given: str | None) -> bool:
+    """Constant-time compare that never raises: compare_digest refuses non-ASCII str, and a
+    signature comes from the request, so compare UTF-8 bytes instead."""
+    return bool(given) and hmac.compare_digest(expected.encode(), (given or "").encode())
+
+
 class RazorpayProvider:
     name = "RAZORPAY"
 
@@ -96,7 +102,7 @@ class RazorpayProvider:
 
     def verify_checkout(self, *, order_id: str, payment_id: str, signature: str) -> bool:
         expected = _hmac(self._secret, f"{order_id}|{payment_id}".encode())
-        return hmac.compare_digest(expected, signature)
+        return _same(expected, signature)
 
     @staticmethod
     def _payment(data: dict[str, Any]) -> ProviderPayment:
@@ -123,7 +129,7 @@ class RazorpayProvider:
     def verify_webhook(self, body: bytes, signature: str | None) -> bool:
         if not signature or not self._webhook_secret:
             return False
-        return hmac.compare_digest(_hmac(self._webhook_secret, body), signature)
+        return _same(_hmac(self._webhook_secret, body), signature)
 
 
 @dataclass
@@ -166,9 +172,7 @@ class FakeProvider:
         return captured
 
     def verify_webhook(self, body: bytes, signature: str | None) -> bool:
-        return bool(signature) and hmac.compare_digest(
-            _hmac(self.webhook_secret, body), signature or ""
-        )
+        return _same(_hmac(self.webhook_secret, body), signature)
 
     def sign_webhook(self, body: bytes) -> str:
         return _hmac(self.webhook_secret, body)

@@ -156,3 +156,46 @@ def test_staff_permissions_apply_to_the_app(
         "/api/v1/products", json={"name": "Bulb", "price": "10"}, headers=bearer(token)
     )
     assert response.status_code == 403
+
+
+def test_signup_from_the_app_returns_tokens_and_no_cookies(
+    make_client: Callable[[], TestClient],
+) -> None:
+    app = make_client()
+    response = app.post(
+        f"{MOBILE}/signup",
+        json={"full_name": "Meena Patil", "email": "Meena@Example.com", "password": PASSWORD},
+    )
+    assert response.status_code == 201, response.text
+    assert "set-cookie" not in response.headers
+    data = response.json()["data"]
+    assert data["session"]["user"]["email"] == "meena@example.com"
+    assert data["session"]["organization"] is None  # next step in the app: create a business
+    assert data["tokens"]["refresh_token"]
+
+    # The new person creates their business with the bearer token; it starts on a free trial.
+    access = bearer(data["tokens"]["access_token"])
+    created = app.post("/api/v1/organizations", json={"name": "Meena Stores"}, headers=access)
+    assert created.status_code == 201, created.text
+    me = app.get("/api/v1/auth/me", headers=access).json()["data"]
+    assert me["organization"]["name"] == "Meena Stores"
+    assert me["organization"]["subscription"]["status"] == "TRIALING"
+    assert me["organization"]["subscription"]["trial_ends_at"]
+
+
+def test_app_signup_applies_the_same_rules_as_the_web(
+    make_client: Callable[[], TestClient],
+) -> None:
+    app = make_client()
+    weak = app.post(
+        f"{MOBILE}/signup",
+        json={"full_name": "Meena Patil", "email": "m@example.com", "password": "12345678"},
+    )
+    assert weak.status_code == 422
+    owner_with_business(make_client(), "owner@example.com")
+    taken = app.post(
+        f"{MOBILE}/signup",
+        json={"full_name": "Someone", "email": "owner@example.com", "password": PASSWORD},
+    )
+    assert taken.status_code == 409
+    assert taken.json()["error"]["code"] == "EMAIL_ALREADY_REGISTERED"

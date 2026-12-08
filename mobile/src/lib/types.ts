@@ -23,11 +23,25 @@ export interface Membership {
   role: Role;
 }
 
+/** The business's plan, as the session carries it (backend SessionSubscriptionOut). */
+export interface SessionSubscription {
+  plan_code: string;
+  plan_name: string;
+  status: "TRIALING" | "ACTIVE" | "PAST_DUE";
+  features: string[];
+  trial_ends_at: string | null;
+  current_period_end: string | null;
+  grace_ends_at: string | null;
+  renewal_paid: boolean;
+}
+
 export interface ActiveOrganization {
   id: string;
   name: string;
   role: Role;
   permissions: string[];
+  /** Optional so an older server (or test data) without it still works. */
+  subscription?: SessionSubscription;
   suspended: boolean;
   suspension_reason: string | null;
 }

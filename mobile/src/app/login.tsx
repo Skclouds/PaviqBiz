@@ -78,6 +78,7 @@ export default function Login() {
           disabled={busy}
         />
         <Muted>{t("login.noAccount")}</Muted>
+        <Button title={t("login.createAccount")} variant="outline" onPress={() => router.push("/signup")} />
       </Screen>
     </KeyboardAvoidingView>
   );

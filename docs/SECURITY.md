@@ -28,6 +28,12 @@
 | Dependency vulnerability audits          | ✅ Phase 11 (`pip-audit`, `npm audit` in CI)    |
 | Hardened production containers           | ✅ Phase 11 (read-only, no capabilities, localhost ports) |
 | Cost and supplier data owner-only        | ✅ Phase 14 (`suppliers:*` / `purchases:*` not given to staff; `cost_price` blanked in every product response for them; tested) |
+| Signup rate limit                        | ✅ Audit 2026-12 (10 per IP per hour, in addition to Nginx) |
+| `.xlsx` zip-bomb / XML entity protection | ✅ Audit 2026-12 (unzipped size, ratio and part-count caps; `defusedxml`) |
+| Post-login redirect can't leave the site | ✅ Audit 2026-12 (`safeNextPath` rejects control characters and resolves the URL) |
+| Webhook bodies capped while streaming    | ✅ Audit 2026-12 (oversized bodies refused before buffering; signature compares can't crash) |
+| Request IDs sanitised                    | ✅ Audit 2026-12 (`X-Request-ID` limited to `[A-Za-z0-9._:-]{1,64}`) |
+| Nginx: unknown hosts dropped, headers on every location | ✅ Audit 2026-12 (catch-all `default_server`, shared header snippet, no TLS session tickets, dotfiles blocked) |
 
 ## Rules for every endpoint
 

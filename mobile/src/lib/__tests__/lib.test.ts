@@ -1,3 +1,4 @@
+import { daysLeft } from "@/components/plan-banner";
 import { ApiError, NetworkError, api, refreshSession, setSessionListener, storeTokens } from "@/lib/api";
 import { __test__ } from "@/lib/config";
 import { addDays, formatBusinessDate, formatINR, indiaToday, monthStart } from "@/lib/format";
@@ -229,5 +230,14 @@ describe("reports and links", () => {
     expect(inAppLink("//evil")).toBeNull(); // protocol-relative: another host
     expect(inAppLink("javascript:alert(1)")).toBeNull();
     expect(inAppLink(null)).toBeNull();
+  });
+});
+
+describe("plan banner days left", () => {
+  const now = new Date("2026-12-01T10:00:00Z");
+  it("counts whole days, rounding up, and never goes below zero", () => {
+    expect(daysLeft("2026-12-15T10:00:00Z", now)).toBe(14);
+    expect(daysLeft("2026-12-01T20:00:00Z", now)).toBe(1);
+    expect(daysLeft("2026-11-30T10:00:00Z", now)).toBe(0);
   });
 });

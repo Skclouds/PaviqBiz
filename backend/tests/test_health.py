@@ -49,3 +49,9 @@ def test_get_db_yields_session() -> None:
     session = next(generator)
     assert isinstance(session, Session)
     generator.close()
+
+
+def test_request_id_with_unsafe_characters_is_replaced(client: TestClient) -> None:
+    response = client.get("/health", headers={"X-Request-ID": 'evil" injected=1'})
+    assert response.headers["X-Request-ID"] != 'evil" injected=1'
+    assert len(response.headers["X-Request-ID"]) == 32

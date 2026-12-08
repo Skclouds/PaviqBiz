@@ -28,7 +28,9 @@ VM (2 vCPU / 4 GB, Ubuntu LTS)
 ## 1. One-time server setup
 
 1. **VM**: Ubuntu LTS, 2 vCPU / 4 GB. Install Docker Engine + the compose plugin, Nginx, `git`,
-   `curl`. Enable unattended security upgrades.
+   `curl`. Enable unattended security upgrades. Intel/AMD (x86_64) and Arm (aarch64, e.g.
+   Oracle Cloud Ampere A1) both work: CI pushes images for `linux/amd64` and `linux/arm64`
+   from `main`, and Docker pulls the right one for the server.
 2. **Firewall**: allow 22 from your office/VPN IPs only; allow 80/443 **only from Cloudflare's
    ranges** (same list as `cloudflare-real-ip.conf`). Everything else closed. SSH: keys only,
    no root login, no passwords.
@@ -41,8 +43,12 @@ VM (2 vCPU / 4 GB, Ubuntu LTS)
    ```bash
    sudo cp infra/nginx/paviqbiz.conf /etc/nginx/sites-available/paviqbiz
    sudo mkdir -p /etc/nginx/snippets
-   sudo cp infra/nginx/cloudflare-real-ip.conf /etc/nginx/snippets/
-   # set server_name to the real domain, then:
+   sudo cp infra/nginx/cloudflare-real-ip.conf infra/nginx/paviqbiz-security-headers.conf \
+     /etc/nginx/snippets/
+   # paviqbiz.conf has its own catch-all default_server (drops unknown Host names), so the
+   # distribution's default site must go:
+   sudo rm -f /etc/nginx/sites-enabled/default
+   # set server_name (and the redirect target) to the real domain, then:
    sudo ln -s /etc/nginx/sites-available/paviqbiz /etc/nginx/sites-enabled/
    sudo nginx -t && sudo systemctl reload nginx
    ```

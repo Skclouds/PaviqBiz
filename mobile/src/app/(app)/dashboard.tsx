@@ -5,7 +5,6 @@ import { RefreshControl, StyleSheet, Text, View } from "react-native";
 import {
   Button,
   Card,
-  EmptyState,
   ErrorState,
   Heading,
   LoadingState,
@@ -13,6 +12,8 @@ import {
   Screen,
   errorMessage,
 } from "@/components/ui";
+import { CreateBusiness } from "@/components/create-business";
+import { PlanBanner } from "@/components/plan-banner";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatBusinessDate, formatINR } from "@/lib/format";
@@ -42,13 +43,7 @@ export default function DashboardScreen() {
     select: (result) => result.data,
   });
 
-  if (!organization) {
-    return (
-      <Screen scroll={false}>
-        <EmptyState message={t("business.none")} />
-      </Screen>
-    );
-  }
+  if (!organization) return <CreateBusiness />;
   if (organization.suspended) {
     return (
       <Screen scroll={false}>
@@ -81,6 +76,7 @@ export default function DashboardScreen() {
         variant="outline"
         onPress={() => router.push("/notifications")}
       />
+      <PlanBanner subscription={organization.subscription} t={t} />
       <View>
         <Heading>{t("home.title", { business: organization.name })}</Heading>
         <Muted>

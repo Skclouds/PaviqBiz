@@ -1,6 +1,7 @@
 """Assigns a request ID to every request and writes one structured access-log line."""
 
 import logging
+import re
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -12,6 +13,7 @@ from starlette.responses import Response
 logger = logging.getLogger("app.access")
 
 REQUEST_ID_HEADER = "X-Request-ID"
+_REQUEST_ID_PATTERN = re.compile(r"[A-Za-z0-9._:-]{1,64}")
 
 
 class RequestContextMiddleware(BaseHTTPMiddleware):
@@ -19,8 +21,10 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         # Accept an upstream ID (e.g. from Nginx) only if it looks sane.
+        # Only plain id characters: anything else (spaces, quotes, control characters) could
+        # forge or corrupt log lines and is echoed back in a response header.
         incoming = request.headers.get(REQUEST_ID_HEADER, "")
-        request_id = incoming if 0 < len(incoming) <= 64 else uuid.uuid4().hex
+        request_id = incoming if _REQUEST_ID_PATTERN.fullmatch(incoming) else uuid.uuid4().hex
         request.state.request_id = request_id
 
         start = time.perf_counter()

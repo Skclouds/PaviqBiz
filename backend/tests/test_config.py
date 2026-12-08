@@ -3,7 +3,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from app.core.config import Settings
+from app.core.config import _INSECURE_DEFAULT_SECRET, Settings
 from app.schemas.common import PaginationMeta
 
 
@@ -13,8 +13,10 @@ def test_cors_origins_are_split_and_trimmed() -> None:
 
 
 def test_production_rejects_default_secret() -> None:
+    # Pass the default explicitly: CI (and any developer shell) may export a real SECRET_KEY,
+    # which Settings would otherwise pick up and this test would check the wrong thing.
     with pytest.raises(ValidationError, match="SECRET_KEY"):
-        Settings(ENVIRONMENT="production")
+        Settings(ENVIRONMENT="production", SECRET_KEY=_INSECURE_DEFAULT_SECRET)
 
 
 PROD: dict[str, Any] = {

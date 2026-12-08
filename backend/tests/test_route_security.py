@@ -17,6 +17,7 @@ PUBLIC = {
     ("POST", "/api/v1/auth/refresh"),
     ("POST", "/api/v1/auth/logout"),
     # Android app sign-in (M1): same AuthService as above, tokens in the body instead of cookies.
+    ("POST", "/api/v1/auth/mobile/signup"),
     ("POST", "/api/v1/auth/mobile/login"),
     ("POST", "/api/v1/auth/mobile/refresh"),
     ("POST", "/api/v1/auth/mobile/logout"),

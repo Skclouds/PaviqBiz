@@ -643,3 +643,23 @@ def test_production_refuses_fake_payments_and_incomplete_razorpay_keys() -> None
     with pytest.raises(ValidationError, match="RAZORPAY_KEY_ID"):
         Settings(**production, PAYMENT_PROVIDER="razorpay", RAZORPAY_KEY_ID="rzp_live_x")
     assert Settings(**production).payment_provider == "disabled"
+
+
+def test_webhook_rejects_non_ascii_signatures_without_crashing(owner: TestClient) -> None:
+    order = checkout(owner)
+    response = owner.post(
+        "/api/v1/webhooks/razorpay",
+        content=json.dumps(captured(order)).encode(),
+        # Raw bytes: the server decodes them as latin-1 into a non-ASCII str.
+        headers={"X-Razorpay-Signature": b"\xe9" * 64, "Content-Type": "application/json"},
+    )
+    assert response.status_code == 403
+
+
+def test_webhook_refuses_oversized_bodies(owner: TestClient) -> None:
+    response = owner.post(
+        "/api/v1/webhooks/razorpay",
+        content=b"x" * 1_000_001,
+        headers={"X-Razorpay-Signature": "0" * 64, "Content-Type": "application/json"},
+    )
+    assert response.status_code == 413

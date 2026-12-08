@@ -8,6 +8,7 @@ converted back without float noise (9876543210.0 → "9876543210").
 import csv
 import io
 import re
+import zipfile
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -16,6 +17,10 @@ MAX_BYTES = 2 * 1024 * 1024  # 2 MB
 MAX_ROWS = 2000
 MAX_COLUMNS = 40
 MAX_CELL = 2000  # characters
+# .xlsx (zip) safety limits: what the file may expand to once unzipped.
+MAX_UNCOMPRESSED_BYTES = 40 * 1024 * 1024  # 40 MB
+MAX_COMPRESSION_RATIO = 100
+MAX_ZIP_ENTRIES = 200
 
 
 class SpreadsheetError(ValueError):
@@ -62,9 +67,36 @@ def _read_csv(data: bytes) -> list[list[str]]:
     return [[c.strip()[:MAX_CELL] for c in row] for row in csv.reader(io.StringIO(text), dialect)]
 
 
+def _check_zip_limits(data: bytes) -> None:
+    """An .xlsx is a zip. A 2 MB upload can inflate to gigabytes (a "zip bomb") and openpyxl
+    loads shared strings fully into memory, so check the declared sizes before opening it.
+    Zip headers can lie, so this is a cheap first gate, not the only limit."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            entries = archive.infolist()
+    except (zipfile.BadZipFile, ValueError) as exc:
+        raise SpreadsheetError(
+            "We couldn't open this Excel file. Save it again as .xlsx (or .csv) and try again."
+        ) from exc
+    if len(entries) > MAX_ZIP_ENTRIES:
+        raise SpreadsheetError("This Excel file has too many parts. Save it as .csv and try again.")
+    total = 0
+    for entry in entries:
+        total += entry.file_size
+        ratio = entry.file_size / max(entry.compress_size, 1)
+        if total > MAX_UNCOMPRESSED_BYTES or (
+            entry.file_size > 1024 * 1024 and ratio > MAX_COMPRESSION_RATIO
+        ):
+            raise SpreadsheetError(
+                "This Excel file is too large once opened. Split it into smaller files or save "
+                "it as .csv."
+            )
+
+
 def _read_xlsx(data: bytes) -> list[list[str]]:
     from openpyxl import load_workbook  # only needed for Excel files
 
+    _check_zip_limits(data)
     try:
         workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     except Exception as exc:  # corrupt zip, wrong format, password-protected …

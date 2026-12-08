@@ -44,8 +44,18 @@ export function applyApiErrors<T extends FieldValues>(
 
 /** Only allow same-site relative redirects (prevents open-redirects via ?next=). */
 export function safeNextPath(next: string | null | undefined, fallback = "/dashboard"): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) {
+  // Browsers silently drop tabs and new lines from URLs ("/\t/evil.example" becomes
+  // "//evil.example"), so refuse any control character or backslash outright.
+  if (!next || !next.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(next)) {
     return fallback;
   }
-  return next;
+  // Final check: resolved against a dummy origin, it must stay on that origin.
+  try {
+    const base = "https://paviqbiz.invalid";
+    const url = new URL(next, base);
+    if (url.origin !== base || next.startsWith("//")) return fallback;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return fallback;
+  }
 }
