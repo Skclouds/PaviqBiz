@@ -3,6 +3,7 @@
  * contract: tokens in the body, Bearer access, refresh rotation with reuse detection.
  */
 import type {
+  ActiveOrganization,
   Customer,
   Dashboard,
   MobileSession,
@@ -97,7 +98,7 @@ export function fakeApi() {
   let access = "";
   let refresh = "";
   const used = new Set<string>();
-  let organization = SESSION.organization!;
+  let organization: ActiveOrganization | null = SESSION.organization!;
   const calls: Call[] = [];
   const state = {
     offline: false,
@@ -130,16 +131,19 @@ export function fakeApi() {
   ]; // prettier-ignore
   const actions: Record<string, { id: string; kind: "CREATE_TASK"; summary: string; status: string; error: string | null }> = {};
 
+  const currentSession = (): Session => ({
+    ...SESSION,
+    user: { ...SESSION.user, locale: state.locale },
+    organization: organization ? { ...organization, permissions: state.permissions } : null,
+    memberships: organization ? SESSION.memberships : [],
+  });
+
   const issue = (): MobileSession => {
     counter += 1;
     access = `access-${counter}`;
     refresh = `refresh-${counter}-xxxxxxxxxxxxxxxx`;
     return {
-      session: {
-        ...SESSION,
-        user: { ...SESSION.user, locale: state.locale },
-        organization: { ...organization, permissions: state.permissions },
-      },
+      session: currentSession(),
       tokens: {
         access_token: access,
         access_expires_at: "2026-10-13T10:15:00Z",
@@ -167,6 +171,13 @@ export function fakeApi() {
       if (body.password !== state.password) return error(401, "INVALID_CREDENTIALS", "Incorrect email or password");
       return json(200, { data: issue() });
     }
+    if (path === "/auth/mobile/signup") {
+      if (body.email === SESSION.user.email) {
+        return error(409, "EMAIL_ALREADY_REGISTERED", "An account with this email already exists. Try logging in.");
+      }
+      organization = null; // a new account has no business yet
+      return json(201, { data: issue() });
+    }
     if (path === "/auth/mobile/refresh") {
       if (used.has(body.refresh_token) || body.refresh_token !== refresh) {
         access = "";
@@ -182,6 +193,17 @@ export function fakeApi() {
       return json(200, { data: null });
     }
     if (!authed) return error(401, "NOT_AUTHENTICATED", "Authentication required");
+    if (path === "/auth/me") return json(200, { data: currentSession() });
+    if (path === "/organizations" && call.method === "POST") {
+      organization = {
+        id: "o9", name: body.name, role: "OWNER", permissions: OWNER_PERMISSIONS, suspended: false,
+        suspension_reason: null,
+        subscription: { plan_code: "GROWTH", plan_name: "Growth", status: "TRIALING", features: [],
+          trial_ends_at: new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString(),
+          current_period_end: null, grace_ends_at: null, renewal_paid: false },
+      }; // prettier-ignore
+      return json(201, { data: { id: "o9", name: body.name } });
+    }
     if (path === "/dashboard") return json(200, { data: DASHBOARD });
     const query = new URLSearchParams(input.split("?")[1] ?? "");
     const page = <T,>(data: T[]) => json(200, { data, pagination: { page: 1, page_size: 20, total: data.length, total_pages: 1 } });
@@ -434,7 +456,7 @@ export function fakeApi() {
     if (path === "/auth/switch-organization") {
       const m = SESSION.memberships.find((x) => x.organization_id === body.organization_id);
       if (!m) return error(404, "ORGANIZATION_NOT_FOUND", "Business not found");
-      organization = { ...organization, id: m.organization_id, name: m.organization_name, role: m.role };
+      organization = { ...SESSION.organization!, ...organization, id: m.organization_id, name: m.organization_name, role: m.role };
       return json(200, { data: { ...SESSION, organization } });
     }
     return error(404, "NOT_FOUND", "Resource not found");

@@ -71,6 +71,7 @@ refresh rotation, reuse detection and revocation.
 | Endpoint | Body | Returns |
 | --- | --- | --- |
 | `POST /api/v1/auth/mobile/login` | `{email, password}` | `{session, tokens}` (no cookies) |
+| `POST /api/v1/auth/mobile/signup` | `{full_name, email, password, locale?}` | `201 {session, tokens}`; same rules and per-IP limit as the web signup, sends the confirmation email. The session has no business yet: the app asks for one (`POST /organizations`), which starts the free trial |
 | `POST /api/v1/auth/mobile/refresh` | `{refresh_token}` | new `{session, tokens}`; the old refresh token is now used |
 | `POST /api/v1/auth/mobile/logout` | `{refresh_token?}` (+ optional Bearer) | ends the session family |
 
@@ -104,6 +105,14 @@ refresh rotation, reuse detection and revocation.
 | Reports | Under More (`reports:view`). Business summary, sales, payments received, expenses and customer dues, plus purchases and supplier dues for people who can see purchases. Periods: this month, last month, last 7 days, this or last financial year (April–March, India time). "Show by" day, month, customer, item, GST rate, method, category or supplier. The server's numbers appear as a table (swipe sideways), with totals and the server's notes. **Share as CSV** downloads `format=csv` and opens the share sheet (Sheets, Excel, WhatsApp, Drive). Column labels come from the server in English, as on the website |
 | Notifications | Home shows "Notifications · N new" (refreshed every minute while open). The list marks items read, and **Mark all as read**. Tapping one opens its in-app screen (task, customer, low stock). Links that would leave the app (`https://…`, `//host`, `javascript:`) are never followed |
 | Assistant | Under More (`assistant:use`). It first asks the server whether it's available: when off, not in the plan or over the monthly limit, it explains why and shows no question box. Answers show what they're **based on** (report and period). A proposed action (create a task) does nothing until **Confirm**, which the server runs through its normal service. Past conversations can be opened or deleted. Waits up to 180 s, matching the server and Nginx limits |
+
+## Sign-up and trial in the app
+
+New customers can install the APK and start without the website: **Create a free account**
+(on the sign-in screen) → **Set up your business** (name only) → dashboard. Creating the
+business starts the same free trial as the website (`TRIAL_DAYS` of the trial plan, then the
+free Starter plan). The dashboard shows the plan: days left in the trial (amber in the last 3
+days), the Starter plan, or a payment due. Upgrading and GST/invoice details stay on the website.
 
 ## What M5 (hardening) adds
 

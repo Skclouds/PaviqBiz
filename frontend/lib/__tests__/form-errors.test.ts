@@ -12,6 +12,10 @@ describe("safeNextPath", () => {
     ["//evil.example", "/dashboard"],
     ["/\\evil.example", "/dashboard"],
     ["javascript:alert(1)", "/dashboard"],
+    ["/\t/evil.example", "/dashboard"],
+    ["/\n/evil.example", "/dashboard"],
+    ["/%5Cevil.example", "/%5Cevil.example"],
+    ["/invite#token=abc", "/invite#token=abc"],
   ])("%s → %s", (input, expected) => {
     expect(safeNextPath(input)).toBe(expected);
   });

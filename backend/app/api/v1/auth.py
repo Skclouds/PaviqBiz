@@ -19,7 +19,7 @@ from app.schemas.auth import (
 )
 from app.schemas.common import ApiResponse
 from app.services.account_service import AccountService
-from app.services.auth_service import AuthService
+from app.services.auth_service import AuthResult, AuthService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -30,15 +30,20 @@ def signup(
 ) -> ApiResponse[SessionOut]:
     result = AuthService(db).signup(data, client)
     set_auth_cookies(response, result.tokens)
+    return ApiResponse(data=result.session, message=send_signup_confirmation(db, result))
+
+
+def send_signup_confirmation(db: DbSession, result: AuthResult) -> str:
+    """Sends the "confirm your email" link after signup (web and app); returns the message."""
+    email = result.session.user.email
     user = UserRepository(db).get(result.session.user.id)
     sent = user is not None and AccountService(db).send_verification(user) is EmailStatus.SENT
-    message = (
-        f"Account created. We've sent a confirmation link to {data.email}."
+    return (
+        f"Account created. We've sent a confirmation link to {email}."
         if sent
         else "Account created. We couldn't send the confirmation email just now; we'll keep "
-        "trying for the next hour, or you can resend it from the banner."
+        "trying for the next hour, or you can resend it later."
     )
-    return ApiResponse(data=result.session, message=message)
 
 
 @router.post("/login", response_model=ApiResponse[SessionOut])

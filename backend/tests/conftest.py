@@ -30,7 +30,7 @@ from app.services.account_service import (
     verify_resend_limiter,
 )
 from app.services.assistant_service import assistant_limiter
-from app.services.auth_service import account_limiter, login_limiter
+from app.services.auth_service import account_limiter, login_limiter, signup_limiter
 from app.services.invitation_service import invite_limiter
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -93,6 +93,7 @@ def app(db_session: Session) -> FastAPI:
     for limiter in (
         login_limiter,
         account_limiter,
+        signup_limiter,
         reset_ip_limiter,
         reset_email_limiter,
         verify_resend_limiter,

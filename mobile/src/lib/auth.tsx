@@ -12,7 +12,7 @@ import {
 
 import { api, refreshSession, setSessionListener, storeTokens } from "@/lib/api";
 import { clearDocuments } from "@/lib/documents";
-import { makeT, setCurrentLocale, type TFunction } from "@/lib/i18n";
+import { getCurrentLocale, makeT, setCurrentLocale, type TFunction } from "@/lib/i18n";
 import { tokenStore } from "@/lib/token-store";
 import type { ApiSuccess, MobileSession, Session } from "@/lib/types";
 
@@ -30,6 +30,10 @@ interface AuthValue {
   session: Session | null;
   t: TFunction;
   login: (email: string, password: string) => Promise<void>;
+  /** Creates an account and signs in (no business yet: the next step is createBusiness). */
+  signup: (fullName: string, email: string, password: string) => Promise<void>;
+  /** Creates a business owned by the signed-in person and switches into it (starts the trial). */
+  createBusiness: (name: string) => Promise<void>;
   logout: () => Promise<void>;
   switchBusiness: (organizationId: string) => Promise<Session>;
   retry: () => void;
@@ -106,6 +110,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applySession],
   );
 
+  const signup = useCallback(
+    async (fullName: string, email: string, password: string) => {
+      const result = await api.post<ApiSuccess<MobileSession>>(
+        "/auth/mobile/signup",
+        { full_name: fullName.trim(), email: email.trim(), password, locale: getCurrentLocale() },
+        { auth: false },
+      );
+      await storeTokens(result.data);
+      applySession(result.data.session);
+    },
+    [applySession],
+  );
+
+  const createBusiness = useCallback(
+    async (name: string) => {
+      await api.post("/organizations", { name: name.trim() });
+      // The server switched this session into the new business; load the updated session.
+      const me = await api.get<ApiSuccess<Session>>("/auth/me");
+      queryClient.clear();
+      setSession(me.data);
+    },
+    [queryClient],
+  );
+
   const logout = useCallback(async () => {
     const refreshToken = await tokenStore.getRefresh();
     try {
@@ -144,6 +172,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       t: makeT(session?.user.locale ?? "en"),
       login,
+      signup,
+      createBusiness,
       logout,
       switchBusiness,
       retry: () => {
@@ -153,7 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       pendingPath,
       setPendingPath,
     }),
-    [status, session, login, logout, switchBusiness, restore, settle, pendingPath, setPendingPath],
+    [status, session, login, signup, createBusiness, logout, switchBusiness, restore, settle, pendingPath, setPendingPath],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

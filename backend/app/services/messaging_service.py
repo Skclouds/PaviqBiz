@@ -795,7 +795,7 @@ def handle_webhook(db: Session, key: str, body: bytes, signature: str | None) ->
     except SecretUnavailableError as exc:
         raise WebhookRejected("secret unavailable") from exc
     expected = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-    if not signature or not hmac.compare_digest(expected, signature):
+    if not signature or not hmac.compare_digest(expected.encode(), signature.encode()):
         raise WebhookRejected("bad signature")
     try:
         data = json.loads(body)

@@ -313,3 +313,15 @@ def test_cleanup_drops_old_previews_and_old_rows(owner: TestClient, db_session: 
     assert set(remaining) == {done["id"], fresh["id"]}
     assert remaining[done["id"]].rows == []  # the summary stays, the copied rows go
     assert remaining[fresh["id"]].rows != []
+
+
+def test_xlsx_zip_bombs_are_refused_before_opening() -> None:
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("xl/sharedStrings.xml", b"a" * (50 * 1024 * 1024))
+    data = buffer.getvalue()
+    assert len(data) < 2 * 1024 * 1024
+    with pytest.raises(SpreadsheetError, match="too large once opened"):
+        read_spreadsheet("bomb.xlsx", data)

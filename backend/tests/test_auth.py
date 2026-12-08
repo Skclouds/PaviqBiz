@@ -210,3 +210,13 @@ def test_language_defaults_to_english(client: TestClient) -> None:
 
 def test_preferences_need_a_session(client: TestClient) -> None:
     assert client.patch("/api/v1/auth/me/preferences", json={"locale": "hi"}).status_code == 401
+
+
+def test_signup_is_rate_limited_per_ip(client: TestClient) -> None:
+    for n in range(10):
+        signup(client, f"person{n}@example.com")
+    response = client.post(
+        "/api/v1/auth/signup",
+        json={"full_name": "One Too Many", "email": "extra@example.com", "password": PASSWORD},
+    )
+    assert response.status_code == 429

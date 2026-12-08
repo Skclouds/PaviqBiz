@@ -18,6 +18,27 @@ router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 MAX_BODY = 1_000_000
 
 
+async def _read_limited(request: Request) -> bytes | None:
+    """The raw body, or None if it's over MAX_BODY. Stops reading as soon as the limit is passed
+    (a declared Content-Length over the limit is refused before reading anything), so these
+    unauthenticated endpoints can't be made to buffer large bodies."""
+    declared = request.headers.get("content-length")
+    if declared is not None:
+        try:
+            if int(declared) > MAX_BODY:
+                return None
+        except ValueError:
+            return None
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_BODY:
+            return None
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 @router.get("/whatsapp/{key}", response_class=PlainTextResponse, include_in_schema=False)
 def whatsapp_verify(
     key: str,
@@ -41,8 +62,8 @@ async def whatsapp_events(
     signature: Annotated[str | None, Header(alias="X-Hub-Signature-256")] = None,
 ) -> Response:
     """Delivery status updates and replies, signed by Meta with the app secret (HMAC-SHA256)."""
-    body = await request.body()
-    if len(body) > MAX_BODY:
+    body = await _read_limited(request)
+    if body is None:
         return error_response(413, "TOO_LARGE", "Request too large.")
     try:
         applied = handle_webhook(db, key, body, signature)
@@ -60,8 +81,8 @@ async def razorpay_events(
 ) -> Response:
     """Phase 19: PaviqBiz plan payments, signed by Razorpay with the webhook secret
     (HMAC-SHA256 of the raw body). Confirms payments even if the customer closed the browser."""
-    body = await request.body()
-    if len(body) > MAX_BODY:
+    body = await _read_limited(request)
+    if body is None:
         return error_response(413, "TOO_LARGE", "Request too large.")
     try:
         outcome = handle_payment_webhook(db, body, signature)

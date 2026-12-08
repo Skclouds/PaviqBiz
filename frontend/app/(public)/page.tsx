@@ -64,8 +64,11 @@ export default function HomePage() {
     <>
       <script
         type="application/ld+json"
-        // Static, built from constants above (no user input).
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        // Built from constants and build-time env. "<" is escaped so no value can ever close
+        // the script element early (defence in depth against "</script>" in a config value).
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
       />
       <Hero />
       <ProblemSection />
